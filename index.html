@@ -20,6 +20,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .cover:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 40%,rgba(20,35,60,.55))}
 .cover svg{position:absolute;inset:0;width:100%;height:100%}
 .cover h2{position:absolute;z-index:1;left:20px;bottom:16px;margin:0;color:#fff;font:400 32px "Noto Serif TC",serif}
+.cover .lv{position:absolute;z-index:2;top:max(12px,env(safe-area-inset-top));left:14px;border:0;background:rgba(20,35,60,.35);color:#fff;border-radius:999px;padding:6px 12px;font-size:14px}
 .ttl{font:400 30px/1.3 "Noto Serif TC",serif;margin:20px 0 2px}
 .sub{color:var(--sub);margin:2px 0}
 .card{background:var(--card);border-radius:22px;box-shadow:var(--sh);padding:14px 18px;margin:12px 0}
@@ -104,10 +105,12 @@ const S={
 };
 const T={items:'行程',stay:'住宿',food:'餐廳預約',check:'提醒事項',cost:'花費',tix:'票券',trip:'編輯旅行'};
 const DEF=['護照／證件','機票或車票','住宿訂房確認','行動電源','網路／eSIM','旅遊保險','換匯／信用卡'];
-let D;try{D=JSON.parse(localStorage.getItem('trip2'))}catch(e){}
-D=Object.assign({title:'',dest:'',from:'',to:'',cover:'',dayT:{},items:[],stay:[],food:[],cost:[],tix:[],check:DEF.map(text=>({text,done:false}))},D||{});
+const BLANK=()=>({title:'',dest:'',from:'',to:'',cover:'',dayT:{},items:[],stay:[],food:[],cost:[],tix:[],check:DEF.map(text=>({text,done:false}))});
+let D,SYNC=localStorage.getItem('trip_sync')||'',syncMsg='',pt=0;
+try{D=JSON.parse(localStorage.getItem('trip2'))}catch(e){}D=Object.assign(BLANK(),D||{});
 let warned=0;
-const save=()=>{try{localStorage.setItem('trip2',JSON.stringify(D))}catch(e){if(!warned++)alert('儲存空間不足，封面照片可能太大，請換一張較小的圖，或先備份資料。')}};
+const save=()=>{D.updated=Date.now();clearTimeout(pt);pt=setTimeout(push,1200);
+ try{localStorage.setItem('trip2',JSON.stringify(D))}catch(e){if(!warned++)alert('儲存空間不足，封面照片可能太大，請換一張較小的圖，或先備份資料。')}};
 
 const days=()=>{const a=[];if(!D.from||!D.to||D.to<D.from)return a;for(let d=pd(D.from);ymd(d)<=D.to&&a.length<60;d.setDate(d.getDate()+1))a.push(ymd(d));return a};
 let view='home',dayKey=null,mapQ='',cur=null,pc=null;
@@ -119,6 +122,44 @@ const MTN='<svg viewBox="0 0 480 190" preserveAspectRatio="xMidYMax slice"><path
 const SCENE='<svg class="scene" viewBox="0 0 480 110" preserveAspectRatio="xMidYMax slice"><path d="M0 110V70l70-34 60 30 80-46 90 56 70-30 110 54v50z" fill="#d3dff0"/><path d="M0 110V92l120-24 140 20 220-22v44z" fill="#fff"/><path d="M40 92l14-36 14 36zM64 92l10-26 10 26zM402 92l14-36 14 36z" fill="#b9cdc4"/><rect x="215" y="76" width="30" height="18" fill="#efe0bf"/><path d="M209 78l21-17 21 17z" fill="#b97a5a"/></svg>';
 
 const V={};
+const WC={0:['☀️','晴'],1:['🌤','大致晴朗'],2:['⛅','多雲'],3:['☁️','陰'],45:['🌫','霧'],48:['🌫','霧'],51:['🌦','毛毛雨'],53:['🌦','毛毛雨'],55:['🌦','毛毛雨'],61:['🌧','小雨'],63:['🌧','雨'],65:['🌧','大雨'],71:['🌨','小雪'],73:['🌨','雪'],75:['❄️','大雪'],80:['🌦','陣雨'],81:['🌧','陣雨'],82:['⛈','強陣雨'],95:['⛈','雷雨']};
+const wx=c=>WC[c]||(c>=95?WC[95]:c>=71?WC[73]:c>=51?WC[61]:WC[3]);
+let W=null,Wq='';
+async function loadWeather(){
+ const q=(D.dest||'').split(/[，,、]/)[0].trim();
+ if(!q){W=null;Wq='';render();return}
+ if(q===Wq)return;Wq=q;
+ try{
+  const g=await(await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${enc(q)}&count=1&language=zh`)).json();
+  const r=g.results&&g.results[0];if(!r){W=null;render();return}
+  const f=await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${r.latitude}&longitude=${r.longitude}&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=16`)).json();
+  const daily={};f.daily.time.forEach((d,i)=>daily[d]={c:f.daily.weather_code[i],max:Math.round(f.daily.temperature_2m_max[i]),min:Math.round(f.daily.temperature_2m_min[i]),pop:f.daily.precipitation_probability_max[i]});
+  W={name:r.name,t:Math.round(f.current.temperature_2m),c:f.current.weather_code,daily,today:f.daily.time[0],upd:new Date().toTimeString().slice(0,5)};
+ }catch(e){W=null;Wq=''}
+ render();
+}
+function wxCard(){if(!W)return '';const w=wx(W.c),t=W.daily[W.today];
+ return `<div class="card"><div class="cb" style="margin:0"><b>當地天氣</b><span class="sub">📍 ${esc(W.name)}</span></div><div class="cd" style="margin-top:6px"><span style="font-size:36px">${w[0]}</span><span class="big">${W.t}°</span><span>${w[1]}${t?`<br><small class="sub">最高${t.max}° · 最低${t.min}° · 降雨${t.pop}%</small>`:''}</span></div><small class="sub">天氣資料：Open-Meteo · 更新於${W.upd}</small></div>`}
+function dayWx(k){if(!D.dest)return '';const t=W&&W.daily[k];
+ if(!t)return '<div class="card sub">🌡 尚無天氣預報（出發前 16 天可查看）</div>';
+ const w=wx(t.c);return `<div class="card">${w[0]} ${w[1]} · 最高${t.max}° · 最低${t.min}° · 降雨${t.pop}%</div>`}
+const footTxt=()=>SYNC?(syncMsg||'☁️ 已連接 Google 試算表'):'資料存在這個瀏覽器；到「更多工具 → 雲端同步」可連接 Google 試算表';
+const hhmm=()=>new Date().toTimeString().slice(0,5);
+function setMsg(m){syncMsg=m;const f=$('.foot');if(f)f.textContent=m}
+async function push(){
+ if(!SYNC)return;
+ try{setMsg('☁️ 同步中…');
+  const r=await fetch(SYNC,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(D)});
+  if(!(await r.text()).startsWith('ok'))throw 0;
+  setMsg('☁️ 已同步 '+hhmm())}catch(e){setMsg('⚠️ 同步失敗，資料仍保存在本機')}}
+async function pull(){
+ if(!SYNC||$('#sh').innerHTML)return;
+ try{const j=await(await fetch(SYNC)).json(),lu=D.updated||0;
+  if(j&&j.updated>lu){D=Object.assign(BLANK(),j);try{localStorage.setItem('trip2',JSON.stringify(D))}catch(e){}Wq='';render();loadWeather();setMsg('☁️ 已同步 '+hhmm())}
+  else if(!j||!j.updated||lu>j.updated)push();
+  else setMsg('☁️ 已同步 '+hhmm())}catch(e){setMsg('⚠️ 無法連線到 Google 試算表')}}
+function openSync(){
+ $('#sh').innerHTML=`<div class="ov" data-x><div class="sheet"><h3>雲端同步（Google 試算表）</h3><p class="sub">貼上你部署好的 Apps Script 網頁應用程式網址，資料就會自動存進你的試算表，換手機或電腦也看得到。這個網址等於密碼，請不要公開。</p><label>網址<input id="su" type="url" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(SYNC)}"></label><div class="bt"><button class="btn" data-act="syncsave">儲存並同步</button><button class="btn g" data-x>取消</button>${SYNC?'<button class="btn r" data-act="syncoff">停用</button>':''}</div></div></div>`}
 V.home=()=>{
  const ds=days(),n=ds.length,left=D.from?Math.ceil((pd(D.from)-new Date())/864e5):0;
  const sum=k=>D.dayT[k]||D.items.filter(x=>x.date===k&&x.place).sort(byT).map(x=>x.place).slice(0,3).join(' ➜ ')||'尚未安排';
@@ -129,18 +170,19 @@ V.home=()=>{
  <p class="sub">${D.from&&D.to&&n?`${D.from.replace(/-/g,'.')} — ${D.to.slice(5).replace('-','.')} · ${n}天${n-1}夜`:'尚未設定日期'}</p>
  <button class="btn ln" data-edit>✏️ 編輯旅行</button>
  ${left>0?`<div class="card cd">✈️ 距離出發還有 ${left} 天</div>`:''}
+ ${wxCard()}
  <div class="grid">${tool('data-act="days"','🗓','行程')+tool('data-go="check"','✅','出發前確認')+tool('data-go="map"','🗺','地圖')+tool('data-go="stay"','🛏','住宿')+tool('data-go="food"','🍽','餐廳預約')+tool('data-go="cost"','💴','花費')}</div>
- <details class="card"><summary>更多工具</summary><div class="grid">${tool('data-go="tix"','🎫','票券')+tool('data-act="print"','📄','匯出 PDF')+tool('data-act="export"','💾','備份')+tool('data-act="import"','📥','匯入')}</div></details>
+ <details class="card"><summary>更多工具</summary><div class="grid">${tool('data-go="tix"','🎫','票券')+tool('data-act="print"','📄','匯出 PDF')+tool('data-act="export"','💾','備份')+tool('data-act="import"','📥','匯入')+tool('data-act="sync"','☁️','雲端同步')}</div></details>
  <h3 class="sec" id="dl">行程</h3>
  ${n?ds.map((k,j)=>`<button class="day" data-day="${k}"><b>DAY ${j+1}</b><span>${fmt(k)}</span><em>${esc(sum(k))}</em></button>`).join(''):'<div class="empty">先按「編輯旅行」設定出發與回程日期，每一天就會出現在這裡。</div>'}
- ${SCENE}<p class="foot">資料只存在這個瀏覽器，換裝置前請先備份</p>`;
+ ${SCENE}<p class="foot">${footTxt()}</p>`;
 };
 V.day=()=>{
  const k=dayKey,j=days().indexOf(k)+1,its=D.items.map((x,i)=>({x,i})).filter(o=>o.x.date===k).sort((a,b)=>byT(a.x,b.x));
  const st=D.stay.find(s=>s.in&&s.in<=k&&k<s.out),dn=its.filter(o=>o.x.done).length;
  return `<button class="bk" data-go="home">‹ 返回</button><div class="dh"><b>DAY ${j}</b><h2>${fmt(k)}</h2></div>
  <input class="dt" data-dt="${k}" value="${esc(D.dayT[k])}" placeholder="幫這一天取個標題，例如：新千歲 ➜ 札幌 ✈️">
- ${st?`<div class="card" data-open="stay:${D.stay.indexOf(st)}"><small class="sub">🛏 今晚住宿</small><h3>${esc(st.name)}</h3><p class="sub">${fmt(st.in)} — ${fmt(st.out)}</p><p class="sub">${esc(st.addr)}</p></div>`:''}
+ ${dayWx(k)}${st?`<div class="card" data-open="stay:${D.stay.indexOf(st)}"><small class="sub">🛏 今晚住宿</small><h3>${esc(st.name)}</h3><p class="sub">${fmt(st.in)} — ${fmt(st.out)}</p><p class="sub">${esc(st.addr)}</p></div>`:''}
  ${its.length?prog(`尚有 ${its.length-dn} 個行程未標記完成（已完成 ${dn} / ${its.length}）`,dn/its.length*100):''}
  <div class="tl">${its.map((o,n)=>{const x=o.x,nx=its[n+1];return `<div class="ti${x.done?' dn':''}"><div class="t">${x.start||''}${x.end?'<br>'+x.end:''}</div><div class="ic"><span data-tg="items:${o.i}">${x.done?'✓':TYPES[x.type]||'📍'}</span></div><div><div class="pl" data-open="items:${o.i}">${esc(x.place||'未命名')}</div>${x.note?`<p class="nt">${esc(x.note)}</p>`:''}${nx&&x.place&&nx.x.place?`<a class="mv" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${enc(x.place)}&destination=${enc(nx.x.place)}">🚃 ${esc(x.move||'查看路線')}</a>`:'<div style="height:14px"></div>'}</div></div>`}).join('')||'<div class="empty">這天還沒有行程，按下方按鈕開始排。</div>'}</div>
  <button class="btn" data-add="items" data-date="${k}">＋ 新增行程</button>`;
@@ -162,7 +204,8 @@ V.map=()=>{const pl=[...new Set([...D.items.map(x=>x.place),...D.stay.map(x=>x.a
  <div class="chips">${pl.map(p=>`<button data-pl="${esc(p)}">${esc(p)}</button>`).join('')}</div>
  ${mapQ?`<iframe src="https://maps.google.com/maps?q=${enc(mapQ)}&hl=zh-TW&z=15&output=embed" loading="lazy" title="地圖"></iframe><p><a href="https://www.google.com/maps/search/?api=1&query=${enc(mapQ)}" target="_blank" rel="noopener">在 Google 地圖開啟</a></p>`:'<div class="empty">輸入地點，或點上方已排進行程、住宿、餐廳的地點。</div>'}`};
 
-function render(){$('#app').innerHTML=(V[view]||V.home)();$d.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===view))}
+function render(){
+ $('#app').innerHTML=(V[view]||V.home)();$d.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===view))}
 function go(v,k){view=v;if(k)dayKey=k;render();scrollTo(0,0)}
 
 function openSheet(k,i,pre){
@@ -199,12 +242,15 @@ $d.addEventListener('click',e=>{
  else if(d.open){const[k,i]=d.open.split(':');openSheet(k,+i)}
  else if(d.tg){const[k,i]=d.tg.split(':');D[k][i].done=!D[k][i].done;save();render()}
  else if(d.pl){mapQ=d.pl;render()}
+ else if(d.act==='sync')openSync();
+ else if(d.act==='syncsave'){SYNC=$('#su').value.trim();localStorage.setItem('trip_sync',SYNC);closeSheet();pull()}
+ else if(d.act==='syncoff'){SYNC='';localStorage.removeItem('trip_sync');syncMsg='';closeSheet();render()}
  else if(d.act==='days')$('#dl').scrollIntoView({behavior:'smooth'});
  else if(d.act==='mgo'){mapQ=$('#mq').value.trim();render()}
  else if(d.act==='print')doPrint();
  else if(d.act==='import')$('#file').click();
  else if(d.act==='export'){const a=$d.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download=(D.title||'trip')+'.json';a.click()}
- else if(d.act==='save'){const{k,i,o}=cur;$d.querySelectorAll('#sh [data-f]').forEach(el=>o[el.dataset.f]=el.value);if(k==='trip'){if(pc)D.cover=pc}else if(i<0){if(k==='check')o.done=false;D[k].push(o)}save();closeSheet();render()}
+ else if(d.act==='save'){const{k,i,o}=cur;$d.querySelectorAll('#sh [data-f]').forEach(el=>o[el.dataset.f]=el.value);if(k==='trip'){if(pc)D.cover=pc;loadWeather()}else if(i<0){if(k==='check')o.done=false;D[k].push(o)}save();closeSheet();render()}
  else if(d.act==='del'){if(confirm('確定要刪除嗎？')){D[cur.k].splice(cur.i,1);save();closeSheet();render()}}
 });
 $d.addEventListener('change',e=>{const t=e.target;if(t.dataset.dt){D.dayT[t.dataset.dt]=t.value;save()}});
@@ -213,10 +259,13 @@ $d.addEventListener('keydown',e=>{
  if(e.key==='Enter'&&e.target.id==='mq'){mapQ=e.target.value.trim();render()}
  if(e.key==='Escape')closeSheet();
 });
-$('#file').onchange=e=>{const r=new FileReader();r.onload=()=>{try{D=JSON.parse(r.result);save();location.reload()}catch(x){alert('這個檔案無法讀取，請選擇先前備份的 JSON 檔。')}};if(e.target.files[0])r.readAsText(e.target.files[0])};
+$('#file').onchange=e=>{const r=new FileReader();r.onload=()=>{try{D=Object.assign(BLANK(),JSON.parse(r.result));save();render()}catch(x){alert('這個檔案無法讀取，請選擇先前備份的 JSON 檔。')}};if(e.target.files[0])r.readAsText(e.target.files[0])};
 
 for(let i=0;i<26;i++){const s=$d.createElement('i');s.textContent='❄';s.style.cssText=`left:${Math.random()*100}%;font-size:${8+Math.random()*14}px;opacity:${.35+Math.random()*.5};animation-duration:${9+Math.random()*12}s;animation-delay:-${Math.random()*20}s`;$('#snow').appendChild(s)}
 render();
+loadWeather();
+if(SYNC)pull();
+$d.addEventListener('visibilitychange',()=>{if(!$d.hidden)pull()});
 </script>
 </body>
 </html>
