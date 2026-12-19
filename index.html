@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>旅行手帳</title>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#243447;--sub:#6b7c93;--blue:#3d5a80;--on:#fff;--gold:#b8893a;--line:#dbe3ee;--line2:#c3d0e0;--card:rgba(255,255,255,.95);--c2:#fff;--soft:#e6edf6;--navbg:var(--navbg);--bar:var(--bar);--sh:0 4px 18px rgba(70,100,150,.13);--g1:#e2eaf5;--g2:#eef2f8;--g3:#dce6f2;--k1:#587aa3;--k2:#a9c1de;--snow:#b9d3ee;--m1:#d3dff0}
-.dk{--ink:#e7edf5;--sub:#9fb0c3;--on:#0e1622;--line:#36465f;--line2:#4a5b78;--card:rgba(32,42,60,.92);--c2:#2a3850;--soft:#33435e;--navbg:rgba(22,30,44,.96);--bar:rgba(16,24,36,.92);--sh:0 4px 18px rgba(0,0,0,.35);color-scheme:dark}
+:root{--ff:"Microsoft JhengHei","微軟正黑體","DFPYuanLight-B5","Noto Sans TC","PingFang TC","Heiti TC",sans-serif;--ink:#111827;--sub:#1f2937;--blue:#3d5a80;--on:#fff;--gold:#b8893a;--line:#dbe3ee;--line2:#c3d0e0;--card:rgba(255,255,255,.95);--c2:#fff;--soft:#e6edf6;--navbg:var(--navbg);--bar:var(--bar);--sh:0 4px 18px rgba(70,100,150,.13);--g1:#e2eaf5;--g2:#eef2f8;--g3:#dce6f2;--k1:#587aa3;--k2:#a9c1de;--snow:#b9d3ee;--m1:#d3dff0}
+.dk{--ink:#f1f5fa;--sub:#e2e8f0;--on:#0e1622;--line:#36465f;--line2:#4a5b78;--card:rgba(32,42,60,.92);--c2:#2a3850;--soft:#33435e;--navbg:rgba(22,30,44,.96);--bar:rgba(16,24,36,.92);--sh:0 4px 18px rgba(0,0,0,.35);color-scheme:dark}
 a{color:var(--blue)}input,select{color:var(--ink)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;color:var(--ink);font:15px/1.55 "Noto Sans TC",system-ui,sans-serif;background:linear-gradient(180deg,var(--g1),var(--g2) 45%,var(--g3)) fixed;min-height:100vh}
+body{margin:0;color:var(--ink);font:15px/1.55 var(--ff);background:linear-gradient(180deg,var(--g1),var(--g2) 45%,var(--g3)) fixed;min-height:100vh}
 #app{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:0 16px 110px;min-height:100vh}
 .snow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
 .snow i{position:absolute;top:-30px;color:var(--snow);font-style:normal;text-shadow:0 0 6px rgba(255,255,255,.9);animation:fall linear infinite}
@@ -21,9 +21,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .cover{margin:0 -16px;height:190px;border-radius:0 0 30px 30px;background:linear-gradient(160deg,var(--k1),var(--k2)) center/cover;position:relative;overflow:hidden}
 .cover:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 40%,rgba(20,35,60,.55))}
 .cover svg{position:absolute;inset:0;width:100%;height:100%}
-.cover h2{position:absolute;z-index:1;left:20px;bottom:16px;margin:0;color:#fff;font:400 32px "Noto Serif TC",serif}
+.cover h2{position:absolute;z-index:1;left:20px;bottom:16px;margin:0;color:#fff;font:700 32px var(--ff)}
 .cover .lv{position:absolute;z-index:2;top:max(12px,env(safe-area-inset-top));left:14px;border:0;background:rgba(20,35,60,.35);color:#fff;border-radius:999px;padding:6px 12px;font-size:14px}
-.ttl{font:400 30px/1.3 "Noto Serif TC",serif;margin:20px 0 2px}
+.ttl{font:700 30px/1.3 var(--ff);margin:20px 0 2px}
 .sub{color:var(--sub);margin:2px 0}
 .card{background:var(--card);border-radius:22px;box-shadow:var(--sh);padding:14px 18px;margin:12px 0}
 .card h3{margin:2px 0;font-size:17px}
@@ -35,12 +35,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .tool{border:0;background:var(--card);border-radius:20px;padding:16px 4px 12px;box-shadow:var(--sh);font-weight:500;font-size:14px}
 .tool b{display:block;font-size:26px;filter:grayscale(1) opacity(.7);margin-bottom:2px}
 details.card{padding:0 18px}summary{padding:14px 0;font-weight:500;cursor:pointer}details .grid{margin-top:0}
-h2.pt{font:600 22px "Noto Serif TC",serif;margin:14px 0}
+h2.pt{font:700 22px var(--ff);margin:14px 0}
 .sec{font-size:18px;margin:22px 0 4px}
 .day{display:flex;gap:14px;align-items:center;width:100%;text-align:left;border:0;padding:15px 18px;margin:10px 0;border-radius:22px;background:var(--card);box-shadow:var(--sh)}
-.day b{color:var(--blue);font-size:13px;width:44px;flex:none}.day span{flex:none}.day em{font-style:normal;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.day b{color:var(--blue);font-size:13px;width:44px;flex:none}.day span{flex:none;font-weight:700}.day em{font-style:normal;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bk{border:0;background:none;color:var(--blue);font-weight:500;padding:14px 0 4px}
-.dh{display:flex;align-items:baseline;gap:12px}.dh b{color:var(--blue)}.dh h2{margin:6px 0;font:600 24px "Noto Serif TC",serif}
+.dh{display:flex;align-items:baseline;gap:12px}.dh b{color:var(--blue)}.dh h2{margin:6px 0;font:700 24px var(--ff)}
 .dt{width:100%;border:1px solid var(--line);border-radius:14px;padding:10px 14px;font:inherit;font-size:16px;background:var(--c2);margin:6px 0}
 .bar{height:6px;background:var(--line);border-radius:9px;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--blue)}
 .dtabs{display:flex;gap:8px;overflow-x:auto;position:sticky;top:0;z-index:5;margin:0 -16px;padding:10px 16px;background:var(--bar);backdrop-filter:blur(8px);scrollbar-width:none}
@@ -94,15 +94,15 @@ body.ro .li,body.ro .pl,body.ro .cr,body.ro .ic span,body.ro .ck{cursor:default}
 .ic{display:flex;flex-direction:column;align-items:center}.ic:after{content:"";flex:1;width:1px;background:var(--line2);margin:4px 0}
 .ic span{width:34px;height:34px;border-radius:50%;background:var(--c2);box-shadow:var(--sh);display:grid;place-items:center;cursor:pointer}
 .ti.dn .ic span{background:var(--blue);color:var(--on)}.ti.dn .pl{opacity:.55;text-decoration:line-through}
-.pl{background:var(--c2);border-radius:18px;box-shadow:var(--sh);padding:9px 16px;font-weight:500;cursor:pointer}
-.nt{margin:6px 4px;font-size:13px;color:var(--sub)}
+.pl{background:var(--c2);border-radius:18px;box-shadow:var(--sh);padding:9px 16px;font-weight:700;cursor:pointer}
+.nt{margin:6px 4px;font-size:14px;color:var(--sub)}
 .mv{display:inline-block;margin:8px 0 14px;font-size:13px;background:var(--c2);border-radius:999px;padding:5px 14px;box-shadow:var(--sh);color:var(--blue);text-decoration:none}
 .li{cursor:pointer;display:flex;gap:12px;align-items:center;justify-content:space-between}
 .li>div{flex:1;min-width:0}.li.dn .fl{opacity:.5;text-decoration:line-through}.fl{flex:1}
 .ck{width:26px;height:26px;border-radius:50%;border:2px solid var(--line2);display:grid;place-items:center;color:var(--on);flex:none}.dn .ck{background:var(--blue);border-color:var(--blue)}
 .chip{font-size:12px;padding:2px 10px;border-radius:999px;background:var(--soft);white-space:nowrap}.chip.ok{background:#d9efe2;color:#25663f}.chip.wt{background:#f6e8c8;color:#8a6420}
 .amt{font-weight:700;white-space:nowrap}
-.big{font:600 30px "Noto Serif TC",serif}
+.big{font:700 30px var(--ff)}
 .cb{display:flex;justify-content:space-between;font-size:14px;margin-top:8px}
 .empty{color:var(--sub);text-align:center;padding:22px 10px}
 .mapbar{display:flex;gap:8px}.mapbar .dt{margin:0}
@@ -120,7 +120,8 @@ iframe{width:100%;height:58vh;border:0;border-radius:22px;box-shadow:var(--sh);b
 .sheet input,.sheet select{display:block;width:100%;margin-top:3px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;color:var(--ink);background:var(--c2)}
 .bt{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
 #pr{display:none}
-@media print{#app,.nav,.snow,#sh{display:none!important}#pr{display:block;font-size:12px;color:#000}body{background:#fff}#pr h1{font:600 24px "Noto Serif TC",serif;margin:0}#pr h2{font-size:15px;border-bottom:2px solid #3d5a80;margin:16px 0 4px;break-after:avoid}#pr li{break-inside:avoid}}
+@media print{#app,.nav,.snow,#sh{display:none!important}#pr{display:block;font-size:12px;color:#000}body{background:#fff}#pr h1{font:600 24px var(--ff);margin:0}#pr h2{font-size:15px;border-bottom:2px solid #3d5a80;margin:16px 0 4px;break-after:avoid}#pr li{break-inside:avoid}}
+.gear{border:0;background:none;font-size:18px;vertical-align:middle;padding:0 4px}
 </style>
 </head>
 <body>
@@ -128,7 +129,7 @@ iframe{width:100%;height:58vh;border:0;border-radius:22px;box-shadow:var(--sh);b
 <div class="deco" aria-hidden="true"><svg viewBox="0 0 480 120" preserveAspectRatio="none"><path d="M0 120V72Q70 36 140 62T290 54T480 66V120Z" style="fill:var(--m1)"/><path d="M0 120V96Q90 66 190 88T480 84V120Z" style="fill:var(--c2)"/></svg><span class="o1"></span><span class="o2"></span><span class="o3"></span></div>
 <div id="app"></div>
 <nav class="nav">
- <button data-go="home"><b>🏠</b>首頁</button><button data-go="check"><b>✅</b>清單</button><button data-go="map"><b>🗺</b>地圖</button><button data-go="cost"><b>💴</b>花費</button>
+ <button data-go="home"><b>🏠</b>首頁</button><button data-go="check"><b>✅</b>清單</button><button data-go="cost"><b>💴</b>花費</button>
 </nav>
 <button id="lg" class="lg" style="display:none"></button>
 <div id="sh"></div><div id="pr"></div>
@@ -247,6 +248,9 @@ function applyTheme(){
  $d.querySelectorAll('#snow i').forEach(i=>i.textContent=gs[Math.floor(Math.random()*gs.length)]);
  ['.o1','.o2','.o3'].forEach((q,n)=>{const e=$('.deco '+q);if(e)e.textContent=x.o[n]});
 }
+function openSettings(){
+ const tool=(a,i,t)=>`<button class="tool" ${a}><b>${i}</b>${t}</button>`;
+ $('#sh').innerHTML=`<div class="ov" data-x><div class="sheet"><h3>設定</h3><div class="grid">${tool('data-act="look"','🎨','外觀')+tool('data-act="sync"','☁️','雲端同步')+tool('data-act="export"','💾','備份')+tool('data-act="import"','📥','匯入')}</div><div class="bt"><button class="btn g" data-x>關閉</button></div></div></div>`}
 function openLook(){
  const sw=t=>`<span class="sw"><i style="background:${t.L[2]}"></i><i style="background:${t.L[4]}"></i><i style="background:${t.L[0]}"></i></span>`;
  $('#sh').innerHTML=`<div class="ov" data-x><div class="sheet"><h3>外觀</h3><div class="lb">主題</div><div class="thg">${Object.entries(TH).map(([k,t])=>`<button class="thc${PREF.th===k?' on':''}" data-th="${k}">${sw(t)}<br>${t.e} ${t.n}</button>`).join('')}</div><div class="lb">顯示模式</div><div class="thg3">${[['auto','自動'],['light','明亮'],['dark','夜間']].map(([k,n])=>`<button class="thc${PREF.mode===k?' on':''}" data-md="${k}">${n}</button>`).join('')}</div><p class="sub" style="font-size:13px">自動：依這台裝置的時間，18:00～06:00 為夜間。</p><div class="bt"><button class="btn g" data-x>完成</button></div></div></div>`}
@@ -261,17 +265,13 @@ V.trips=()=>{
  const ord=[...DB.trips].sort((a,b)=>ended(a)!==ended(b)?(ended(a)?1:-1):ended(a)?(b.from||'').localeCompare(a.from||''):(a.from||'9').localeCompare(b.from||'9'));
  const nt=ord.find(t=>!ended(t)),tool=(a,i,t)=>`<button class="tool" ${a}><b>${i}</b>${t}</button>`;
  const td=nt?[...nt.check.filter(c=>!c.done).map(c=>c.text),...nt.food.filter(f=>f.st==='待預約').map(f=>'餐廳待預約：'+f.name)]:[];
- const fl=nt?nt.items.filter(x=>x.type==='航班').sort((a,b)=>(a.date||'').localeCompare(b.date||'')||byT(a,b)):[];
- return `<h1 class="ttl" style="margin-top:26px">旅行手帳</h1>
- ${nt?`<h3 class="sec">近期要處理 <small class="sub">· ${esc(nt.title||'未命名旅行')}</small></h3>
- <div class="card li" data-tt="${nt.id}|check|">${td.length?`<div>${td.slice(0,5).map(x=>`<p style="margin:3px 0">☐ ${esc(x)}</p>`).join('')}${td.length>5?`<p class="sub" style="margin:3px 0">還有 ${td.length-5} 項…</p>`:''}</div>`:'<div>目前沒有需要處理的事項 ✓</div>'}<span class="sub">›</span></div>
- <h3 class="sec">航班資訊</h3>
- ${fl.length?fl.map(x=>`<div class="card li" data-tt="${nt.id}|${x.date?'day':'home'}|${x.date||''}"><div><b>${x.date?fmt(x.date):''} ${x.start||''}</b><p style="margin:2px 0">${esc(x.place)}</p>${x.note?`<p class="sub" style="margin:0">${esc(x.note)}</p>`:''}</div><span style="color:var(--blue)">${ico('航班')}</span></div>`).join(''):'<div class="card sub">還沒有航班資訊。在行程裡新增類型為「航班」的項目，這裡就會顯示。</div>'}`:''}
+
+ return `<h1 class="ttl" style="margin-top:26px">旅行手帳 <button class="gear" data-act="settings" aria-label="設定">⚙️</button></h1>
+ ${nt?`<h3 class="sec">待辦清單 <small class="sub">· ${esc(nt.title||'未命名旅行')}</small></h3>
+ <div class="card li" data-tt="${nt.id}|check|">${td.length?`<div>${td.slice(0,5).map(x=>`<p style="margin:3px 0">☐ ${esc(x)}</p>`).join('')}${td.length>5?`<p class="sub" style="margin:3px 0">還有 ${td.length-5} 項…</p>`:''}</div>`:'<div>目前沒有需要處理的事項 ✓</div>'}<span class="sub">›</span></div>`:''}
  <h3 class="sec">我的旅行</h3>
  ${ord.map(t=>`<button class="trip" data-trip="${t.id}"><i ${t.cover?`style="background-image:url(${t.cover})"`:''}></i><div><h3>${esc(t.title||'未命名旅行')}</h3><p class="sub" style="margin:2px 0">${esc(t.dest||'')}${t.from&&t.to?` · ${t.from.replace(/-/g,'.')}—${t.to.slice(5).replace('-','.')}`:''}</p><span class="chip">${tripStatus(t)}</span></div></button>`).join('')||'<div class="empty">還沒有旅行，建立第一趟吧。</div>'}
  <button class="btn" data-act="newtrip">＋ 新增旅行</button>
- <h3 class="sec">設定與備份</h3>
- <div class="grid">${tool('data-act="look"','🎨','外觀')+tool('data-act="sync"','☁️','雲端同步')+tool('data-act="export"','💾','備份')+tool('data-act="import"','📥','匯入')}</div>
  <p class="foot">${footTxt()}</p>`};
 const hhmm=()=>new Date().toTimeString().slice(0,5);
 function setMsg(m){syncMsg=m;const f=$('.foot');if(f)f.textContent=m}
@@ -326,11 +326,12 @@ V.home=()=>{
  <p class="sub">${D.from&&D.to&&n?`${D.from.replace(/-/g,'.')} — ${D.to.slice(5).replace('-','.')} · ${n}天${n-1}夜`:'尚未設定日期'}</p>
  <button class="btn ln" data-edit>✏️ 編輯旅行</button>
  ${left>0?`<div class="card cd">✈️ 距離出發還有 ${left} 天</div>`:''}
- ${wxCard()}
- <div class="grid">${tool('data-act="days"','🗓','行程')+tool('data-go="check"','✅','出發前確認')+tool('data-go="map"','🗺','地圖')+tool('data-go="stay"','🛏','住宿')+tool('data-go="food"','🍽','餐廳預約')+tool('data-go="cost"','💴','花費')}</div>
- <details class="card"><summary>更多工具</summary><div class="grid">${tool('data-go="tix"','🎫','票券')+tool('data-act="print"','📄','匯出 PDF')+tool('data-act="dup"','📑','複製旅行')+tool('data-act="deltrip"','🗑','刪除旅行')}</div></details>
  <h3 class="sec" id="dl">行程</h3>
  ${n?ds.map((k,j)=>`<button class="day" data-day="${k}"><b>DAY ${j+1}</b><span>${fmt(k)}</span><em>${esc(sum(k))}</em></button>`).join(''):'<div class="empty">先按「編輯旅行」設定出發與回程日期，每一天就會出現在這裡。</div>'}
+ ${wxCard()}
+ <div class="grid">${tool('data-go="check"','✅','出發前確認')+tool('data-go="stay"','🛏','住宿')+tool('data-go="food"','🍽','餐廳預約')+tool('data-go="cost"','💴','花費')+tool('data-go="tix"','🎫','票券')+tool('data-act="print"','📄','匯出 PDF')}</div>
+ <details class="card"><summary>更多工具</summary><div class="grid">${tool('data-act="dup"','📑','複製旅行')+tool('data-act="deltrip"','🗑','刪除旅行')}</div></details>
+ 
  <p class="foot">${footTxt()}</p>`;
 };
 V.day=()=>{
@@ -369,10 +370,6 @@ V.cost=()=>{
  <button class="btn" data-add="cost">＋ 新增花費</button>`};
 const PLAT={Klook:'#ff6a1a',KKday:'#14b8a6',官網:'#6b7cff',其他:'#8a96a8'};
 V.tix=()=>lv('tix','票券',D.tix.map((t,i)=>li('tix',i,`<div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h3 style="margin:0">${esc(t.name)}</h3>${t.plat?`<span class="pf" style="background:${PLAT[t.plat]||PLAT.其他}">${esc(t.plat)}</span>`:''}</div><p class="sub">${t.date?fmt(t.date):''}${t.note?' · '+esc(t.note):''}</p>${/^https?:/.test(t.code||'')?`<p><a href="${esc(t.code)}" target="_blank" rel="noopener">開啟連結</a></p>`:t.code?`<p class="sub">${esc(t.code)}</p>`:''}${(t.files||[]).length?`<div class="fl2">${t.files.map(f=>f.pdf?`<button class="fchip" data-vf="${f.id}" data-pdf="1">📄 ${esc(f.name)}</button>`:`<img data-fid="${f.id}t" data-vf="${f.id}" alt="">`).join('')}</div>`:''}</div>`)),'新增票券');
-V.map=()=>{const pl=[...new Set([...D.items.map(x=>x.place),...D.stay.map(x=>x.addr||x.name),...D.food.map(x=>x.name)].filter(Boolean))];
- return `${back()}<h2 class="pt">地圖</h2><div class="mapbar"><input class="dt" id="mq" placeholder="輸入地點或地址" value="${esc(mapQ)}"><button class="btn" data-act="mgo">搜尋</button></div>
- <div class="chips">${pl.map(p=>`<button data-pl="${esc(p)}">${esc(p)}</button>`).join('')}</div>
- ${mapQ?`<iframe src="https://maps.google.com/maps?q=${enc(mapQ)}&hl=zh-TW&z=15&output=embed" loading="lazy" title="地圖"></iframe><p><a href="https://www.google.com/maps/search/?api=1&query=${enc(mapQ)}" target="_blank" rel="noopener">在 Google 地圖開啟</a></p>`:'<div class="empty">輸入地點，或點上方已排進行程、住宿、餐廳的地點。</div>'}`};
 
 function render(){
  lgUp();if(!D)view='trips';$('.nav').style.display=view==='trips'?'none':'';$d.body.classList.toggle('nonav',view==='trips');
@@ -426,6 +423,7 @@ $d.addEventListener('click',e=>{
  else if(d.th){PREF.th=d.th;savePref();applyTheme();openLook()}
  else if(d.md){PREF.mode=d.md;savePref();applyTheme();openLook()}
  else if(d.pick){const[f,v]=d.pick.split(':');$(`#sh [data-f="${f}"]`).value=v;t.parentNode.querySelectorAll('.tc').forEach(b=>b.classList.toggle('on',b===t))}
+ else if(d.act==='settings')openSettings();
  else if(d.act==='login')openLogin();
  else if(d.act==='logout'){PW='';localStorage.removeItem('trip_pw');setMode();render()}
  else if(d.act==='dologin')doLogin();
