@@ -38,7 +38,7 @@ details.card{padding:0 18px}summary{padding:14px 0;font-weight:500;cursor:pointe
 h2.pt{font:700 22px var(--ff);margin:14px 0}
 .sec{font-size:18px;margin:22px 0 4px}
 .day{display:flex;gap:14px;align-items:center;width:100%;text-align:left;border:0;padding:15px 18px;margin:10px 0;border-radius:22px;background:var(--card);box-shadow:var(--sh)}
-.day b{color:var(--blue);font-size:13px;width:44px;flex:none}.day span{flex:none;font-weight:700}.day em{font-style:normal;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.day b{color:var(--blue);font-size:13px;width:44px;flex:none}.day span{flex:none;font-weight:700}.day em{font-style:normal;font-weight:700;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bk{border:0;background:none;color:var(--blue);font-weight:500;padding:14px 0 4px}
 .dh{display:flex;align-items:baseline;gap:12px}.dh b{color:var(--blue)}.dh h2{margin:6px 0;font:700 24px var(--ff)}
 .dt{width:100%;border:1px solid var(--line);border-radius:14px;padding:10px 14px;font:inherit;font-size:16px;background:var(--c2);margin:6px 0}
@@ -88,11 +88,13 @@ body.ro [data-add],body.ro [data-act="newtrip"],body.ro [data-act="dup"],body.ro
 body.ro [data-dt]{pointer-events:none;border-color:transparent;background:transparent}
 body.ro [data-dt]:placeholder-shown{display:none}
 body.ro .li,body.ro .pl,body.ro .cr,body.ro .ic span,body.ro .ck{cursor:default}
+[data-dt]{font-weight:700}
+.nt{overflow-wrap:anywhere}
 .tl{margin:14px 0}
 .ti{display:grid;grid-template-columns:48px 36px 1fr;gap:8px}
 .ti .t{font-size:12px;color:var(--sub);text-align:right;padding-top:8px;line-height:1.4}
 .ic{display:flex;flex-direction:column;align-items:center}.ic:after{content:"";flex:1;width:1px;background:var(--line2);margin:4px 0}
-.ic span{width:34px;height:34px;border-radius:50%;background:var(--c2);box-shadow:var(--sh);display:grid;place-items:center;cursor:pointer}
+.ic span{width:34px;height:34px;border-radius:50%;background:var(--c2);box-shadow:var(--sh);display:grid;place-items:center}
 .ti.dn .ic span{background:var(--blue);color:var(--on)}.ti.dn .pl{opacity:.55;text-decoration:line-through}
 .pl{background:var(--c2);border-radius:18px;box-shadow:var(--sh);padding:9px 16px;font-weight:700;cursor:pointer}
 .nt{margin:6px 4px;font-size:14px;color:var(--sub)}
@@ -155,13 +157,14 @@ const IC={
  活動:'<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 11v2"/><path d="M13 17v2"/>',
  其他:'<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>'};
 const ico=(t,z=18)=>`<svg viewBox="0 0 24 24" width="${z}" height="${z}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[t]||IC.其他}</svg>`;
+const fixUrl=u=>{u=(u||'').trim();return !u?'':/^https?:\/\//i.test(u)?u:/^[\w-]+(\.[\w-]+)+/.test(u)?'https://'+u:''};
 const CAT_OF={航班:'交通',交通:'交通',住宿:'住宿',餐廳:'餐飲',景點:'門票',購物:'購物',活動:'門票',其他:'其他'};
 const allCosts=()=>[...D.items.map((x,i)=>({k:'items',i,item:x.place||'行程',cat:CAT_OF[x.type]||'其他',amt:+x.amt||0,date:x.date,t:x.start})).filter(c=>c.amt>0),...D.stay.map((x,i)=>({k:'stay',i,item:x.name||'住宿',cat:'住宿',amt:+x.price||0,date:x.in})).filter(c=>c.amt>0),...D.cost.map((x,i)=>({k:'cost',i,item:x.item,cat:x.cat,amt:+x.amt||0,date:x.date}))].sort((a,b)=>(a.date||'9').localeCompare(b.date||'9')||(a.t||'99').localeCompare(b.t||'99'));
 function CH(key,l,x,o){const c=o[key]||(key==='type'?'景點':x[0]);
  return `<div class="lb">${l}</div><input type="hidden" data-f="${key}" value="${esc(c)}"><div class="tg">${x.map(v=>`<button type="button" class="tc${v===c?' on':''}" data-pick="${key}:${v}">${key==='type'?ico(v):''}${v}</button>`).join('')}</div>`}
 const CATS=['交通','餐飲','門票','購物','住宿','其他'];
 const S={
- items:[['type','類型','select',Object.keys(IC)],['place','地點／活動','text'],['start','開始時間','time'],['move','前往下一站的交通','text','例如：大眾運輸 約 15 分鐘'],['note','備註','text'],['amt','花費 (NT$，選填)','number']],
+ items:[['type','類型','select',Object.keys(IC)],['place','地點／活動','text'],['start','開始時間','time'],['move','前往下一站的交通','text','例如：大眾運輸 約 15 分鐘'],['note','備註','text'],['amt','花費 (NT$，選填)','number'],['url','相關網站','url','https://…']],
  stay:[['name','住宿名稱','text'],['addr','地址','text'],['in','入住日','date'],['out','退房日','date'],['price','總價 (NT$)','number'],['conf','訂房編號','text'],['link','訂房連結','url']],
  food:[['name','餐廳名稱','text'],['date','日期','date'],['time','時間','time'],['ppl','人數','number'],['tel','電話','tel'],['st','狀態','select',['待預約','已預約','已取消']],['note','備註','text']],
  check:[['text','事項','text']],
@@ -336,12 +339,12 @@ V.home=()=>{
 };
 V.day=()=>{
  const k=dayKey,tabs=days().map((d,n)=>`<button class="dtab${d===k?' on':''}" data-day="${d}"><b>DAY ${n+1}</b>${fmt(d)}</button>`).join(''),j=days().indexOf(k)+1,its=D.items.map((x,i)=>({x,i})).filter(o=>o.x.date===k).sort((a,b)=>byT(a.x,b.x));
- const st=D.stay.find(s=>s.in&&s.in<=k&&k<s.out),dn=its.filter(o=>o.x.done).length;
+ const st=D.stay.find(s=>s.in&&s.in<=k&&k<s.out);
  return `<button class="bk" data-go="home">‹ 返回</button><div class="dtabs">${tabs}</div><div class="dh"><b>DAY ${j}</b><h2>${fmt(k)}</h2></div>
  <input class="dt" data-dt="${k}" value="${esc(D.dayT[k])}" placeholder="幫這一天取個標題，例如：新千歲 ➜ 札幌 ✈️">
  ${dayWx(k)}${st?`<div class="card" data-open="stay:${D.stay.indexOf(st)}"><small class="sub">🛏 今晚住宿</small><h3>${esc(st.name)}</h3><p class="sub">${fmt(st.in)} — ${fmt(st.out)}</p><p class="sub">${esc(st.addr)}</p></div>`:''}
- ${its.length?prog(`尚有 ${its.length-dn} 個行程未標記完成（已完成 ${dn} / ${its.length}）`,dn/its.length*100):''}
- <div class="tl">${its.map((o,n)=>{const x=o.x,nx=its[n+1];return `<div class="ti${x.done?' dn':''}"><div class="t">${x.start||''}</div><div class="ic"><span data-tg="items:${o.i}">${x.done?'✓':ico(x.type)}</span></div><div><div class="pl" data-open="items:${o.i}">${esc(x.place||'未命名')}${+x.amt?`<span class="chip" style="margin-left:8px">${money(+x.amt)}</span>`:''}</div>${x.note?`<p class="nt">${esc(x.note)}</p>`:''}${nx&&x.place&&nx.x.place?`<a class="mv" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${enc(x.place)}&destination=${enc(nx.x.place)}">🚃 ${esc(x.move||'查看路線')}</a>`:'<div style="height:14px"></div>'}</div></div>`}).join('')||'<div class="empty">這天還沒有行程，按下方按鈕開始排。</div>'}</div>
+
+ <div class="tl">${its.map((o,n)=>{const x=o.x,nx=its[n+1];return `<div class="ti"><div class="t">${x.start||''}</div><div class="ic"><span>${ico(x.type)}</span></div><div><div class="pl" data-open="items:${o.i}">${esc(x.place||'未命名')}${+x.amt?`<span class="chip" style="margin-left:8px">${money(+x.amt)}</span>`:''}</div>${x.note?`<p class="nt">${esc(x.note)}</p>`:''}${fixUrl(x.url)?`<a class="mv" style="margin-right:6px" target="_blank" rel="noopener" href="${esc(fixUrl(x.url))}">🔗 相關網站</a>`:''}${nx&&x.place&&nx.x.place?`<a class="mv" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${enc(x.place)}&destination=${enc(nx.x.place)}">🚃 ${esc(x.move||'查看路線')}</a>`:'<div style="height:14px"></div>'}</div></div>`}).join('')||'<div class="empty">這天還沒有行程，按下方按鈕開始排。</div>'}</div>
  <button class="btn" data-add="items" data-date="${k}">＋ 新增行程</button>`;
 };
 V.check=()=>{const dn=D.check.filter(c=>c.done).length;
@@ -389,7 +392,7 @@ const closeSheet=()=>{$('#sh').innerHTML=''};
 function doPrint(){
  const L=(a,f)=>a.length?`<ul>${a.map(f).join('')}</ul>`:'<p>—</p>';
  let h=`<h1>${esc(D.title||'旅行手帳')}</h1><p>${esc(D.dest)}　${D.from||''} ～ ${D.to||''}</p>`;
- days().forEach((k,j)=>{h+=`<h2>DAY ${j+1}　${fmt(k)}　${esc(D.dayT[k]||'')}</h2>`+L(D.items.filter(x=>x.date===k).sort(byT),x=>`<li>${x.start||''}　${esc(x.place)}　${esc(x.move)}　${esc(x.note)}${+x.amt?'　'+money(+x.amt):''}</li>`)});
+ days().forEach((k,j)=>{h+=`<h2>DAY ${j+1}　${fmt(k)}　${esc(D.dayT[k]||'')}</h2>`+L(D.items.filter(x=>x.date===k).sort(byT),x=>`<li>${x.start||''}　${esc(x.place)}　${esc(x.move)}　${esc(x.note)}${+x.amt?'　'+money(+x.amt):''}${fixUrl(x.url)?'　'+esc(fixUrl(x.url)):''}</li>`)});
  h+='<h2>住宿</h2>'+L(D.stay,s=>`<li>${esc(s.name)}　${s.in||''} ～ ${s.out||''}　${esc(s.addr)}　${esc(s.conf)}</li>`);
  h+='<h2>餐廳預約</h2>'+L(D.food,f=>`<li>${esc(f.name)}　${f.date||''} ${f.time||''}　${esc(f.ppl)}位　${esc(f.st)}　${esc(f.tel)}</li>`);
  h+='<h2>出發前確認</h2>'+L(D.check,c=>`<li>${c.done?'☑':'☐'} ${esc(c.text)}</li>`);
