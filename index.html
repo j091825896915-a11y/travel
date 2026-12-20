@@ -89,6 +89,7 @@ body.ro [data-dt]{pointer-events:none;border-color:transparent;background:transp
 body.ro [data-dt]:placeholder-shown{display:none}
 body.ro .li,body.ro .pl,body.ro .cr,body.ro .ic span,body.ro .ck{cursor:default}
 [data-dt]{font-weight:700}
+.lkrow{border:1px solid var(--line);border-radius:14px;padding:6px 10px 8px;margin-top:8px}
 .nt{overflow-wrap:anywhere}
 .tl{margin:14px 0}
 .ti{display:grid;grid-template-columns:48px 36px 1fr;gap:8px}
@@ -158,13 +159,14 @@ const IC={
  其他:'<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>'};
 const ico=(t,z=18)=>`<svg viewBox="0 0 24 24" width="${z}" height="${z}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[t]||IC.其他}</svg>`;
 const fixUrl=u=>{u=(u||'').trim();return !u?'':/^https?:\/\//i.test(u)?u:/^[\w-]+(\.[\w-]+)+/.test(u)?'https://'+u:''};
+const linksOf=x=>x.links||(x.url?[{name:'相關網站',url:x.url}]:[]);
 const CAT_OF={航班:'交通',交通:'交通',住宿:'住宿',餐廳:'餐飲',景點:'門票',購物:'購物',活動:'門票',其他:'其他'};
 const allCosts=()=>[...D.items.map((x,i)=>({k:'items',i,item:x.place||'行程',cat:CAT_OF[x.type]||'其他',amt:+x.amt||0,date:x.date,t:x.start})).filter(c=>c.amt>0),...D.stay.map((x,i)=>({k:'stay',i,item:x.name||'住宿',cat:'住宿',amt:+x.price||0,date:x.in})).filter(c=>c.amt>0),...D.cost.map((x,i)=>({k:'cost',i,item:x.item,cat:x.cat,amt:+x.amt||0,date:x.date}))].sort((a,b)=>(a.date||'9').localeCompare(b.date||'9')||(a.t||'99').localeCompare(b.t||'99'));
 function CH(key,l,x,o){const c=o[key]||(key==='type'?'景點':x[0]);
  return `<div class="lb">${l}</div><input type="hidden" data-f="${key}" value="${esc(c)}"><div class="tg">${x.map(v=>`<button type="button" class="tc${v===c?' on':''}" data-pick="${key}:${v}">${key==='type'?ico(v):''}${v}</button>`).join('')}</div>`}
 const CATS=['交通','餐飲','門票','購物','住宿','其他'];
 const S={
- items:[['type','類型','select',Object.keys(IC)],['place','地點／活動','text'],['start','開始時間','time'],['move','前往下一站的交通','text','例如：大眾運輸 約 15 分鐘'],['note','備註','text'],['amt','花費 (NT$，選填)','number'],['url','相關網站','url','https://…']],
+ items:[['type','類型','select',Object.keys(IC)],['place','地點／活動','text'],['start','開始時間','time'],['move','前往下一站的交通','text','例如：大眾運輸 約 15 分鐘'],['note','備註','text'],['amt','花費 (NT$，選填)','number']],
  stay:[['name','住宿名稱','text'],['addr','地址','text'],['in','入住日','date'],['out','退房日','date'],['price','總價 (NT$)','number'],['conf','訂房編號','text'],['link','訂房連結','url']],
  food:[['name','餐廳名稱','text'],['date','日期','date'],['time','時間','time'],['ppl','人數','number'],['tel','電話','tel'],['st','狀態','select',['待預約','已預約','已取消']],['note','備註','text']],
  check:[['text','事項','text']],
@@ -233,6 +235,9 @@ function viewFile(id,pdf){
  const miss=()=>alert('這個檔案存放在其他裝置，這台裝置沒有。');
  if(pdf){const w=open('','_blank');fget(id).then(b=>{if(!b)throw 0;const u=URL.createObjectURL(b.type?b:new Blob([b],{type:'application/pdf'}));w?w.location=u:location.href=u}).catch(()=>{if(w)w.close();miss()});return}
  fget(id).then(b=>{if(!b)throw 0;$('#sh').innerHTML=`<div class="ov" data-x style="align-items:center"><img data-x src="${URL.createObjectURL(b)}" style="max-width:96%;max-height:92vh;border-radius:12px;background:#fff" alt=""></div>`}).catch(miss)}
+const LK='<div class="lb">相關網站（可新增多個，名稱自己取）</div><div id="lk"></div><button type="button" class="btn g" data-act="addlink" style="margin-top:8px">＋ 新增網站</button>';
+const readLinks=()=>[...$d.querySelectorAll('#lk .lkrow')].map(r=>({name:r.querySelector('.ln').value,url:r.querySelector('.lu').value}));
+function drawLinks(a){$('#lk').innerHTML=a.map((l,i)=>`<div class="lkrow"><input class="ln" placeholder="名稱，例如：官網、菜單、訂位" value="${esc(l.name)}"><input class="lu" type="url" placeholder="https://…" value="${esc(l.url)}"><div style="text-align:right;margin-top:4px"><button type="button" class="btn r" data-rl="${i}" style="padding:2px 10px">移除</button></div></div>`).join('')}
 let PREF;try{PREF=JSON.parse(localStorage.getItem('trip_pref'))}catch(e){}PREF=Object.assign({th:'sky',mode:'auto'},PREF||{});
 const savePref=()=>{try{localStorage.setItem('trip_pref',JSON.stringify(PREF))}catch(e){}};
 const TH={
@@ -344,7 +349,7 @@ V.day=()=>{
  <input class="dt" data-dt="${k}" value="${esc(D.dayT[k])}" placeholder="幫這一天取個標題，例如：新千歲 ➜ 札幌 ✈️">
  ${dayWx(k)}${st?`<div class="card" data-open="stay:${D.stay.indexOf(st)}"><small class="sub">🛏 今晚住宿</small><h3>${esc(st.name)}</h3><p class="sub">${fmt(st.in)} — ${fmt(st.out)}</p><p class="sub">${esc(st.addr)}</p></div>`:''}
 
- <div class="tl">${its.map((o,n)=>{const x=o.x,nx=its[n+1];return `<div class="ti"><div class="t">${x.start||''}</div><div class="ic"><span>${ico(x.type)}</span></div><div><div class="pl" data-open="items:${o.i}">${esc(x.place||'未命名')}${+x.amt?`<span class="chip" style="margin-left:8px">${money(+x.amt)}</span>`:''}</div>${x.note?`<p class="nt">${esc(x.note)}</p>`:''}${fixUrl(x.url)?`<a class="mv" style="margin-right:6px" target="_blank" rel="noopener" href="${esc(fixUrl(x.url))}">🔗 相關網站</a>`:''}${nx&&x.place&&nx.x.place?`<a class="mv" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${enc(x.place)}&destination=${enc(nx.x.place)}">🚃 ${esc(x.move||'查看路線')}</a>`:'<div style="height:14px"></div>'}</div></div>`}).join('')||'<div class="empty">這天還沒有行程，按下方按鈕開始排。</div>'}</div>
+ <div class="tl">${its.map((o,n)=>{const x=o.x,nx=its[n+1];return `<div class="ti"><div class="t">${x.start||''}</div><div class="ic"><span>${ico(x.type)}</span></div><div><div class="pl" data-open="items:${o.i}">${esc(x.place||'未命名')}${+x.amt?`<span class="chip" style="margin-left:8px">${money(+x.amt)}</span>`:''}</div>${x.note?`<p class="nt">${esc(x.note)}</p>`:''}${x.move?`<p class="nt">🚃 ${esc(x.move)}</p>`:''}${linksOf(x).map(l=>fixUrl(l.url)?`<a class="mv" style="margin-right:6px" target="_blank" rel="noopener" href="${esc(fixUrl(l.url))}">🔗 ${esc(l.name||'相關網站')}</a>`:'').join('')||'<div style="height:14px"></div>'}</div></div>`}).join('')||'<div class="empty">這天還沒有行程，按下方按鈕開始排。</div>'}</div>
  <button class="btn" data-add="items" data-date="${k}">＋ 新增行程</button>`;
 };
 V.check=()=>{const dn=D.check.filter(c=>c.done).length;
@@ -383,8 +388,8 @@ function openSheet(k,i,pre){
  const isT=k==='trip',o=isT?D:(i>=0?D[k][i]:{...pre});pc=null;
  const F=isT?[['title','旅行標題','text'],['dest','目的地','text','例如：北海道，日本'],['from','出發日','date'],['to','回程日','date']]:S[k];
  const f=F.map(([key,l,ty,x])=>Array.isArray(x)&&(key==='type'||key==='cat'||key==='plat')?CH(key,l,x,o):`<label>${l}${Array.isArray(x)?`<select data-f="${key}">${x.map(v=>`<option ${v==o[key]?'selected':''}>${v}</option>`).join('')}</select>`:`<input data-f="${key}" type="${ty}" value="${esc(o[key])}" ${typeof x==='string'?`placeholder="${esc(x)}"`:''} ${ty==='number'?'inputmode="decimal"':''}>`}</label>`).join('');
- $('#sh').innerHTML=`<div class="ov" data-x><div class="sheet"><h3>${T[k]}</h3>${f}${isT?'<label>封面照片<input type="file" accept="image/*" id="cv"></label>':''}${k==='tix'?ATT:''}<div class="bt"><button class="btn" data-act="save">儲存</button><button class="btn g" data-x>取消</button>${!isT&&i>=0?'<button class="btn r" data-act="del">刪除</button>':''}</div></div></div>`;
- cur={k,i,o};if(k==='tix')initAtt(o);
+ $('#sh').innerHTML=`<div class="ov" data-x><div class="sheet"><h3>${T[k]}</h3>${f}${isT?'<label>封面照片<input type="file" accept="image/*" id="cv"></label>':''}${k==='tix'?ATT:''}${k==='items'?LK:''}<div class="bt"><button class="btn" data-act="save">儲存</button><button class="btn g" data-x>取消</button>${!isT&&i>=0?'<button class="btn r" data-act="del">刪除</button>':''}</div></div></div>`;
+ cur={k,i,o};if(k==='tix')initAtt(o);if(k==='items'){const a=linksOf(o).map(l=>({name:l.name,url:l.url}));drawLinks(a.length?a:[{name:'',url:''}])}
  const cv=$('#cv');if(cv)cv.onchange=e=>{const fl=e.target.files[0];if(!fl)return;const im=new Image();im.onload=()=>{const c=$d.createElement('canvas'),r=Math.min(1,900/im.width);c.width=im.width*r;c.height=im.height*r;c.getContext('2d').drawImage(im,0,0,c.width,c.height);pc=c.toDataURL('image/jpeg',.8)};im.src=URL.createObjectURL(fl)};
 }
 const closeSheet=()=>{$('#sh').innerHTML=''};
@@ -392,7 +397,7 @@ const closeSheet=()=>{$('#sh').innerHTML=''};
 function doPrint(){
  const L=(a,f)=>a.length?`<ul>${a.map(f).join('')}</ul>`:'<p>—</p>';
  let h=`<h1>${esc(D.title||'旅行手帳')}</h1><p>${esc(D.dest)}　${D.from||''} ～ ${D.to||''}</p>`;
- days().forEach((k,j)=>{h+=`<h2>DAY ${j+1}　${fmt(k)}　${esc(D.dayT[k]||'')}</h2>`+L(D.items.filter(x=>x.date===k).sort(byT),x=>`<li>${x.start||''}　${esc(x.place)}　${esc(x.move)}　${esc(x.note)}${+x.amt?'　'+money(+x.amt):''}${fixUrl(x.url)?'　'+esc(fixUrl(x.url)):''}</li>`)});
+ days().forEach((k,j)=>{h+=`<h2>DAY ${j+1}　${fmt(k)}　${esc(D.dayT[k]||'')}</h2>`+L(D.items.filter(x=>x.date===k).sort(byT),x=>`<li>${x.start||''}　${esc(x.place)}　${esc(x.move)}　${esc(x.note)}${+x.amt?'　'+money(+x.amt):''}${linksOf(x).map(l=>'　'+esc(l.name||'相關網站')+' '+esc(fixUrl(l.url))).join('')}</li>`)});
  h+='<h2>住宿</h2>'+L(D.stay,s=>`<li>${esc(s.name)}　${s.in||''} ～ ${s.out||''}　${esc(s.addr)}　${esc(s.conf)}</li>`);
  h+='<h2>餐廳預約</h2>'+L(D.food,f=>`<li>${esc(f.name)}　${f.date||''} ${f.time||''}　${esc(f.ppl)}位　${esc(f.st)}　${esc(f.tel)}</li>`);
  h+='<h2>出發前確認</h2>'+L(D.check,c=>`<li>${c.done?'☑':'☐'} ${esc(c.text)}</li>`);
@@ -403,7 +408,7 @@ function doPrint(){
 
 $d.addEventListener('click',e=>{
  if(e.target.closest('a'))return;
- const t=e.target.closest('[data-go],[data-day],[data-open],[data-add],[data-tg],[data-edit],[data-pl],[data-act],[data-x],[data-pick],[data-trip],[data-tt],[data-th],[data-md],[data-vf],[data-rf]');if(!t)return;
+ const t=e.target.closest('[data-go],[data-day],[data-open],[data-add],[data-tg],[data-edit],[data-pl],[data-act],[data-x],[data-pick],[data-trip],[data-tt],[data-th],[data-md],[data-vf],[data-rf],[data-rl]');if(!t)return;
  const d=t.dataset;
  if(d.x!==undefined){if(e.target===t)closeSheet();return}
  if(!EDIT){if(d.open||d.tg||d.rf)return;if(d.add||d.edit!==undefined||['newtrip','dup','deltrip','import'].includes(d.act)){openLogin();return}}
@@ -427,6 +432,8 @@ $d.addEventListener('click',e=>{
  else if(d.md){PREF.mode=d.md;savePref();applyTheme();openLook()}
  else if(d.pick){const[f,v]=d.pick.split(':');$(`#sh [data-f="${f}"]`).value=v;t.parentNode.querySelectorAll('.tc').forEach(b=>b.classList.toggle('on',b===t))}
  else if(d.act==='settings')openSettings();
+ else if(d.act==='addlink'){const a=readLinks();a.push({name:'',url:''});drawLinks(a)}
+ else if(d.rl!==undefined){const a=readLinks();a.splice(+d.rl,1);drawLinks(a.length?a:[{name:'',url:''}])}
  else if(d.act==='login')openLogin();
  else if(d.act==='logout'){PW='';localStorage.removeItem('trip_pw');setMode();render()}
  else if(d.act==='dologin')doLogin();
@@ -439,7 +446,7 @@ $d.addEventListener('click',e=>{
  else if(d.act==='print')doPrint();
  else if(d.act==='import')$('#file').click();
  else if(d.act==='export'){const a=$d.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(DB)],{type:'application/json'}));a.download='旅行手帳備份.json';a.click()}
- else if(d.act==='save'){const{k,i,o}=cur;$d.querySelectorAll('#sh [data-f]').forEach(el=>o[el.dataset.f]=el.value);if(k==='trip'){if(pc)D.cover=pc;loadWeather()}else if(i<0){if(k==='check')o.done=false;D[k].push(o)}save();closeSheet();render()}
+ else if(d.act==='save'){const{k,i,o}=cur;$d.querySelectorAll('#sh [data-f]').forEach(el=>o[el.dataset.f]=el.value);if(k==='items'){o.links=readLinks().filter(l=>l.url.trim()).map(l=>({name:l.name.trim()||'相關網站',url:l.url.trim()}));delete o.url}if(k==='trip'){if(pc)D.cover=pc;loadWeather()}else if(i<0){if(k==='check')o.done=false;D[k].push(o)}save();closeSheet();render()}
  else if(d.act==='del'){if(confirm('確定要刪除嗎？')){if(cur.k==='tix')(D.tix[cur.i].files||[]).forEach(f=>{fdel(f.id);fdel(f.id+'t')});D[cur.k].splice(cur.i,1);save();closeSheet();render()}}
 });
 $d.addEventListener('change',e=>{const t=e.target;if(!EDIT)return;if(t.dataset.dt){D.dayT[t.dataset.dt]=t.value;save()}});
