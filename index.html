@@ -156,17 +156,20 @@ const IC={
  購物:'<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
  交通:'<path d="M8 3.1V7a4 4 0 0 0 8 0V3.1"/><path d="m9 15-1-1"/><path d="m15 15 1-1"/><path d="M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z"/><path d="m8 19-2 3"/><path d="m16 19 2 3"/>',
  活動:'<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 11v2"/><path d="M13 17v2"/>',
+ 滑雪:'<path d="M2 12h20"/><path d="M12 2v20"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/>',
  其他:'<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>'};
 const ico=(t,z=18)=>`<svg viewBox="0 0 24 24" width="${z}" height="${z}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[t]||IC.其他}</svg>`;
 const fixUrl=u=>{u=(u||'').trim();return !u?'':/^https?:\/\//i.test(u)?u:/^[\w-]+(\.[\w-]+)+/.test(u)?'https://'+u:''};
 const linksOf=x=>x.links||(x.url?[{name:'相關網站',url:x.url}]:[]);
-const CAT_OF={航班:'交通',交通:'交通',住宿:'住宿',餐廳:'餐飲',景點:'門票',購物:'購物',活動:'門票',其他:'其他'};
-const allCosts=()=>[...D.items.map((x,i)=>({k:'items',i,item:x.place||'行程',cat:CAT_OF[x.type]||'其他',amt:+x.amt||0,date:x.date,t:x.start})).filter(c=>c.amt>0),...D.stay.map((x,i)=>({k:'stay',i,item:x.name||'住宿',cat:'住宿',amt:+x.price||0,date:x.in})).filter(c=>c.amt>0),...D.cost.map((x,i)=>({k:'cost',i,item:x.item,cat:x.cat,amt:+x.amt||0,date:x.date}))].sort((a,b)=>(a.date||'9').localeCompare(b.date||'9')||(a.t||'99').localeCompare(b.t||'99'));
-function CH(key,l,x,o){const c=o[key]||(key==='type'?'景點':x[0]);
+const CAT_OF={航班:'機票',交通:'交通',住宿:'住宿',餐廳:'餐飲',景點:'門票',購物:'購物',活動:'門票',滑雪:'滑雪',其他:'其他'};
+const SKI=/滑雪|雪票|雪具|雪衣|雪場|\bski(ing)?\b/i;
+const catOf=x=>{if(x.ccat&&x.ccat!=='自動')return x.ccat;const c=CAT_OF[x.type]||'其他';return c==='機票'||c==='住宿'||c==='滑雪'?c:(SKI.test((x.place||'')+(x.note||''))?'滑雪':c)};
+const allCosts=()=>[...D.items.map((x,i)=>({k:'items',i,item:x.place||'行程',cat:catOf(x),amt:+x.amt||0,date:x.date,t:x.start})).filter(c=>c.amt>0),...D.stay.map((x,i)=>({k:'stay',i,item:x.name||'住宿',cat:'住宿',amt:+x.price||0,date:x.in})).filter(c=>c.amt>0),...D.cost.map((x,i)=>({k:'cost',i,item:x.item,cat:x.cat,amt:+x.amt||0,date:x.date}))].sort((a,b)=>(a.date||'9').localeCompare(b.date||'9')||(a.t||'99').localeCompare(b.t||'99'));
+function CH(key,l,x,o){const c=o[key]||(key==='type'?'景點':key==='cat'?'其他':x[0]);
  return `<div class="lb">${l}</div><input type="hidden" data-f="${key}" value="${esc(c)}"><div class="tg">${x.map(v=>`<button type="button" class="tc${v===c?' on':''}" data-pick="${key}:${v}">${key==='type'?ico(v):''}${v}</button>`).join('')}</div>`}
-const CATS=['交通','餐飲','門票','購物','住宿','其他'];
+const CATS=['機票','交通','住宿','餐飲','門票','滑雪','購物','其他'];
 const S={
- items:[['type','類型','select',Object.keys(IC)],['place','地點／活動','text'],['start','開始時間','time'],['move','前往下一站的交通','text','例如：大眾運輸 約 15 分鐘'],['note','備註','text'],['amt','花費 (NT$，選填)','number']],
+ items:[['type','類型','select',Object.keys(IC)],['place','地點／活動','text'],['start','開始時間','time'],['move','前往下一站的交通','text','例如：大眾運輸 約 15 分鐘'],['note','備註','text'],['amt','花費 (NT$，選填)','number'],['ccat','費用類別（預設自動判斷）','select',['自動',...CATS]]],
  stay:[['name','住宿名稱','text'],['addr','地址','text'],['in','入住日','date'],['out','退房日','date'],['price','總價 (NT$)','number'],['conf','訂房編號','text'],['link','訂房連結','url']],
  food:[['name','餐廳名稱','text'],['date','日期','date'],['time','時間','time'],['ppl','人數','number'],['tel','電話','tel'],['st','狀態','select',['待預約','已預約','已取消']],['note','備註','text']],
  check:[['text','事項','text']],
@@ -363,7 +366,7 @@ V.cost=()=>{
  const A=allCosts(),sp=A.reduce((a,c)=>a+c.amt,0),ds=days(),n=ds.length,sum=l=>l.reduce((a,c)=>a+c.amt,0);
  const byCat=CATS.map(c=>[c,sum(A.filter(x=>x.cat===c))]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
  const mx=ds.reduce((m,d)=>Math.max(m,sum(A.filter(x=>x.date===d))),0);
- const CI={交通:'交通',餐飲:'餐廳',門票:'景點',購物:'購物',住宿:'住宿',其他:'其他'};
+ const CI={機票:'航班',交通:'交通',餐飲:'餐廳',門票:'景點',滑雪:'滑雪',購物:'購物',住宿:'住宿',其他:'其他'};
  const PAL=['#8b7cf6','#ff7aa8','#2bb7a3','#f5a623','#5aa9ff','#c47cf0'];
  const row=c=>`<div class="cr" data-open="${c.k}:${c.i}"><span class="tm">${c.t||''}</span><div class="cn"><b>${esc(c.item)}</b><span class="tag">${ico(CI[c.cat]||'其他',13)}${esc(c.cat)}</span></div><span class="amt">${money(c.amt)}</span></div>`;
  const card=(t,l,col)=>`<div class="dc"><div class="dh2" style="background:${col}"><span>${t}</span><span>${money(sum(l))}</span></div>${l.map(row).join('')||'<div class="cr sub" style="cursor:default">這天沒有費用項目</div>'}</div>`;
@@ -387,7 +390,7 @@ function go(v,k){view=v;if(k)dayKey=k;render();scrollTo(0,0)}
 function openSheet(k,i,pre){
  const isT=k==='trip',o=isT?D:(i>=0?D[k][i]:{...pre});pc=null;
  const F=isT?[['title','旅行標題','text'],['dest','目的地','text','例如：北海道，日本'],['from','出發日','date'],['to','回程日','date']]:S[k];
- const f=F.map(([key,l,ty,x])=>Array.isArray(x)&&(key==='type'||key==='cat'||key==='plat')?CH(key,l,x,o):`<label>${l}${Array.isArray(x)?`<select data-f="${key}">${x.map(v=>`<option ${v==o[key]?'selected':''}>${v}</option>`).join('')}</select>`:`<input data-f="${key}" type="${ty}" value="${esc(o[key])}" ${typeof x==='string'?`placeholder="${esc(x)}"`:''} ${ty==='number'?'inputmode="decimal"':''}>`}</label>`).join('');
+ const f=F.map(([key,l,ty,x])=>Array.isArray(x)&&(key==='type'||key==='cat'||key==='plat'||key==='ccat')?CH(key,l,x,o):`<label>${l}${Array.isArray(x)?`<select data-f="${key}">${x.map(v=>`<option ${v==o[key]?'selected':''}>${v}</option>`).join('')}</select>`:`<input data-f="${key}" type="${ty}" value="${esc(o[key])}" ${typeof x==='string'?`placeholder="${esc(x)}"`:''} ${ty==='number'?'inputmode="decimal"':''}>`}</label>`).join('');
  $('#sh').innerHTML=`<div class="ov" data-x><div class="sheet"><h3>${T[k]}</h3>${f}${isT?'<label>封面照片<input type="file" accept="image/*" id="cv"></label>':''}${k==='tix'?ATT:''}${k==='items'?LK:''}<div class="bt"><button class="btn" data-act="save">儲存</button><button class="btn g" data-x>取消</button>${!isT&&i>=0?'<button class="btn r" data-act="del">刪除</button>':''}</div></div></div>`;
  cur={k,i,o};if(k==='tix')initAtt(o);if(k==='items'){const a=linksOf(o).map(l=>({name:l.name,url:l.url}));drawLinks(a.length?a:[{name:'',url:''}])}
  const cv=$('#cv');if(cv)cv.onchange=e=>{const fl=e.target.files[0];if(!fl)return;const im=new Image();im.onload=()=>{const c=$d.createElement('canvas'),r=Math.min(1,900/im.width);c.width=im.width*r;c.height=im.height*r;c.getContext('2d').drawImage(im,0,0,c.width,c.height);pc=c.toDataURL('image/jpeg',.8)};im.src=URL.createObjectURL(fl)};
