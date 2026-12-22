@@ -82,13 +82,14 @@ body.nonav .deco{bottom:0}
 .fl2{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .fl2 img,.th{width:56px;height:56px;object-fit:cover;border-radius:10px;background:var(--soft);display:block}.th{width:36px;height:36px;display:inline-block;vertical-align:middle}
 img.miss{opacity:.35}
-.fchip{border:0;background:var(--soft);border-radius:12px;padding:8px 12px;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fchip{border:0;background:var(--soft);border-radius:12px;padding:10px 14px;font-size:14px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lg{position:fixed;top:max(10px,env(safe-area-inset-top));right:12px;z-index:11;border:0;background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:13px;box-shadow:var(--sh);backdrop-filter:blur(6px)}
 body.ro [data-add],body.ro [data-act="newtrip"],body.ro [data-act="dup"],body.ro [data-act="deltrip"],body.ro [data-act="import"],body.ro [data-act="sync"],body.ro [data-edit],body.ro #qa{display:none!important}
 body.ro [data-dt]{pointer-events:none;border-color:transparent;background:transparent}
 body.ro [data-dt]:placeholder-shown{display:none}
 body.ro .li,body.ro .pl,body.ro .cr,body.ro .ic span,body.ro .ck{cursor:default}
 [data-dt]{font-weight:700}
+button.mv{border:0;font-family:inherit;cursor:pointer}.fl2 .mv{margin:0}.mv.tk{font-weight:700}
 .lkrow{border:1px solid var(--line);border-radius:14px;padding:6px 10px 8px;margin-top:8px}
 .nt{overflow-wrap:anywhere}
 .tl{margin:14px 0}
@@ -161,6 +162,7 @@ const IC={
 const ico=(t,z=18)=>`<svg viewBox="0 0 24 24" width="${z}" height="${z}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[t]||IC.其他}</svg>`;
 const fixUrl=u=>{u=(u||'').trim();return !u?'':/^https?:\/\//i.test(u)?u:/^[\w-]+(\.[\w-]+)+/.test(u)?'https://'+u:''};
 const linksOf=x=>x.links||(x.url?[{name:'相關網站',url:x.url}]:[]);
+const fchips=x=>(x.files||[]).length?`<div class="fl2" style="margin:6px 0 4px">${x.files.map(f=>f.pdf?`<button class="fchip" data-vf="${f.id}" data-pdf="1">📄 ${esc(f.name)}${f.up?' ☁️':''}</button>`:`<img data-fid="${f.id}t" data-vf="${f.id}" alt="">`).join('')}</div>`:'';
 const CAT_OF={航班:'機票',交通:'交通',住宿:'住宿',餐廳:'餐飲',景點:'門票',購物:'購物',活動:'門票',滑雪:'滑雪',其他:'其他'};
 const SKI=/滑雪|雪票|雪具|雪衣|雪場|\bski(ing)?\b/i;
 const catOf=x=>{if(x.ccat&&x.ccat!=='自動')return x.ccat;const c=CAT_OF[x.type]||'其他';return c==='機票'||c==='住宿'||c==='滑雪'?c:(SKI.test((x.place||'')+(x.note||''))?'滑雪':c)};
@@ -182,8 +184,9 @@ const BLANK=()=>({title:'',dest:'',from:'',to:'',cover:'',dayT:{},items:[],stay:
 let D=null,DB,SYNC=(()=>{const v=localStorage.getItem('trip_sync');return v==='off'?'':(v||SYNC_DEFAULT)})(),PW=localStorage.getItem('trip_pw')||'',EDIT=true,syncMsg='',pt=0;
 const uid=()=>Math.random().toString(36).slice(2,10);
 const has=j=>j&&(j.title||j.dest||(j.items||[]).length||(j.stay||[]).length||(j.food||[]).length);
-const norm=j=>{if(j&&Array.isArray(j.trips)){j.trips=j.trips.map(t=>Object.assign(BLANK(),{id:uid()},t));return j}
- return has(j)?{trips:[Object.assign(BLANK(),{id:uid()},j)],updated:j.updated||0}:{trips:[],updated:0}};
+const fixT=t=>{(t.tix||[]).forEach(x=>{if(!x.id)x.id=uid()});return t};
+const norm=j=>{if(j&&Array.isArray(j.trips)){j.trips=j.trips.map(t=>fixT(Object.assign(BLANK(),{id:uid()},t)));return j}
+ return has(j)?{trips:[fixT(Object.assign(BLANK(),{id:uid()},j))],updated:j.updated||0}:{trips:[],updated:0}};
 try{DB=norm(JSON.parse(localStorage.getItem('trip3')||localStorage.getItem('trip2')))}catch(e){DB=norm(null)}
 let warned=0;
 const save=()=>{DB.updated=Date.now();clearTimeout(pt);pt=setTimeout(push,1200);
@@ -227,17 +230,47 @@ idb.catch(()=>{});
 const idbTx=async(m,f)=>{const d=await idb;return new Promise((res,rej)=>{const t=d.transaction('f',m),r=f(t.objectStore('f'));t.oncomplete=()=>res(r.result);t.onerror=()=>rej(t.error)})};
 const fput=(k,b)=>idbTx('readwrite',o=>o.put(b,k)),fget=k=>idbTx('readonly',o=>o.get(k)),fdel=k=>idbTx('readwrite',o=>o.delete(k)).catch(()=>{});
 const URLS={};
-function hydrate(){$d.querySelectorAll('img[data-fid]').forEach(async im=>{const k=im.dataset.fid;try{if(!URLS[k]){const b=await fget(k);if(b)URLS[k]=URL.createObjectURL(b)}if(URLS[k])im.src=URLS[k];else im.classList.add('miss')}catch(e){im.classList.add('miss')}})}
+function hydrate(){$d.querySelectorAll('img[data-fid]').forEach(async im=>{const k=im.dataset.fid;try{if(!URLS[k]){const b=(await fget(k).catch(()=>null))||await getFile(k.endsWith('t')?k.slice(0,-1):k);if(b)URLS[k]=URL.createObjectURL(b)}if(URLS[k])im.src=URLS[k];else im.classList.add('miss')}catch(e){im.classList.add('miss')}})}
 const thumb=f=>new Promise(res=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const r=Math.min(1,200/Math.max(im.width,im.height)),c=$d.createElement('canvas');c.width=im.width*r;c.height=im.height*r;c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(b=>{URL.revokeObjectURL(u);res(b)},'image/jpeg',.75)};im.onerror=()=>{URL.revokeObjectURL(u);res(null)};im.src=u});
-const ATT='<div class="lb">附件（PDF 或照片）</div><div id="att"></div><input type="file" id="af" accept="image/*,application/pdf" multiple style="margin-top:8px"><p class="sub" style="font-size:12px;margin:4px 0">附件只存在這台裝置，不會同步到 Google 試算表。</p>';
-function drawAtt(o){$('#att').innerHTML=(o.files||[]).map(f=>`<div class="cb" style="align-items:center"><span>${f.pdf?'📄':`<img data-fid="${f.id}t" alt="" class="th"> `}${esc(f.name)}</span><button class="btn r" style="padding:2px 10px" data-rf="${f.id}">移除</button></div>`).join('');hydrate()}
-function initAtt(o){o.files=o.files||[];drawAtt(o);
- $('#af').onchange=async e=>{for(const fl of e.target.files){try{const id=uid()+uid(),pdf=fl.type==='application/pdf'||/\.pdf$/i.test(fl.name);await fput(id,fl);if(!pdf){const tb=await thumb(fl);if(tb)await fput(id+'t',tb)}o.files.push({id,name:fl.name,pdf})}catch(x){alert('檔案儲存失敗：'+(x&&x.message||x))}}
+const ATT='<div class="lb">附件（PDF 或照片）</div><div id="att"></div><input type="file" id="af" accept="image/*,application/pdf" multiple style="margin-top:8px"><p class="sub" id="atth" style="font-size:12px;margin:4px 0"></p>';
+function drawAtt(o){$('#att').innerHTML=(o.files||[]).map(f=>`<div class="cb" style="align-items:center"><span>${f.pdf?'📄':`<img data-fid="${f.id}t" alt="" class="th"> `}${esc(f.name)}${f.up?' ☁️':''}</span><button class="btn r" style="padding:2px 10px" data-rf="${f.id}">移除</button></div>`).join('');hydrate()}
+function initAtt(o){o.files=o.files||[];drawAtt(o);const h=$('#atth');if(h)h.textContent=SYNC?'附件會自動上傳到你的 Google 試算表，換手機也打得開（需要登入編輯才能開啟）。':'尚未設定雲端同步，附件只存在這台裝置。';
+ $('#af').onchange=async e=>{for(const fl of e.target.files){try{const id=uid()+uid(),pdf=fl.type==='application/pdf'||/\.pdf$/i.test(fl.name);await fput(id,fl);if(!pdf){const tb=await thumb(fl);if(tb)await fput(id+'t',tb)}const fm={id,name:fl.name,pdf};o.files.push(fm);if(fl.size>8e6)alert('「'+fl.name+'」超過 8MB，只會存在這台裝置，不會上傳雲端。');else uploadFile(fm).then(ok=>{if(ok&&D)save();if($('#att')&&cur&&cur.o===o)drawAtt(o)})}catch(x){alert('檔案儲存失敗：'+(x&&x.message||x))}}
   e.target.value='';if(cur&&cur.i>=0)save();drawAtt(o)}}
+const b64=async b=>{const u=new Uint8Array(await b.arrayBuffer());let t='';for(let i=0;i<u.length;i+=0x8000)t+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(t)};
+async function uploadFile(f){
+ if(!SYNC||!EDIT)return false;
+ try{const b=await fget(f.id);if(!b||b.size>8e6)return false;
+  const r=await post({pw:PW,file:{id:f.id,name:f.name,type:b.type||(f.pdf?'application/pdf':''),b64:await b64(b)}});
+  if(r&&r.ok){f.up=1;return true}}catch(e){}
+ return false}
+async function remoteFile(id){
+ if(!SYNC||!PW)return null;
+ try{const r=await post({pw:PW,getfile:id});if(!r||!r.b64)return null;
+  const bin=atob(r.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  return new Blob([u],{type:r.type||'application/octet-stream'})}catch(e){return null}}
+async function getFile(id){let b=await fget(id).catch(()=>null);if(!b){b=await remoteFile(id);if(b)try{await fput(id,b)}catch(e){}}return b}
+function rmFile(f){fdel(f.id);fdel(f.id+'t');if(SYNC&&EDIT)post({pw:PW,delfile:f.id}).catch(()=>{})}
+const allFiles=()=>DB.trips.flatMap(t=>[...t.items,...t.tix]).flatMap(x=>x.files||[]);
+async function prefetch(){if(!SYNC||!PW)return;for(const f of allFiles()){try{if(!await fget(f.id))await getFile(f.id)}catch(e){}}}
+async function retryUploads(){
+ const pend=allFiles().filter(f=>!f.up);if(!pend.length)return;
+ setMsg(`☁️ 正在上傳 ${pend.length} 個附件…`);let n=0;
+ for(const f of pend){if(await uploadFile(f))n++}
+ if(n)save();const bad=pend.length-n;
+ setMsg(bad?`⚠️ 有 ${bad} 個附件沒上傳成功：可能超過 8MB、檔案不在這台裝置，或 Apps Script 還沒更新成新版`:'☁️ 附件已上傳 '+hhmm())}
 function viewFile(id,pdf){
- const miss=()=>alert('這個檔案存放在其他裝置，這台裝置沒有。');
- if(pdf){const w=open('','_blank');fget(id).then(b=>{if(!b)throw 0;const u=URL.createObjectURL(b.type?b:new Blob([b],{type:'application/pdf'}));w?w.location=u:location.href=u}).catch(()=>{if(w)w.close();miss()});return}
- fget(id).then(b=>{if(!b)throw 0;$('#sh').innerHTML=`<div class="ov" data-x style="align-items:center"><img data-x src="${URL.createObjectURL(b)}" style="max-width:96%;max-height:92vh;border-radius:12px;background:#fff" alt=""></div>`}).catch(miss)}
+ const miss=()=>alert(PW?'找不到這個檔案：它可能還在原本存放的那台電腦上、還沒上傳到雲端。\n請在那台電腦打開這個網頁（要先登入編輯），等頁面下方顯示「附件已上傳」後，再回來試一次。':'請先登入編輯，才能開啟票券附件。');
+ if(pdf){const w=open('','_blank');getFile(id).then(b=>{if(!b)throw 0;const u=URL.createObjectURL(b.type?b:new Blob([b],{type:'application/pdf'}));w?w.location=u:location.href=u}).catch(()=>{if(w)w.close();miss()});return}
+ getFile(id).then(b=>{if(!b)throw 0;$('#sh').innerHTML=`<div class="ov" data-x style="align-items:center"><img data-x src="${URL.createObjectURL(b)}" style="max-width:96%;max-height:92vh;border-radius:12px;background:#fff" alt=""></div>`}).catch(miss)}
+const TKS=o=>D.tix.length?`<div class="lb">關聯票券（點選後，這個行程會出現票券按鈕，現場點一下就開啟）</div><div class="tg" id="tks">${D.tix.map(t=>`<button type="button" class="tc${(o.tk||[]).includes(t.id)?' on':''}" data-tk="${t.id}">🎫 ${esc(t.name)}</button>`).join('')}</div>`:'';
+const tkChip=t=>{const fs=t.files||[],u=/^(https?:\/\/|www\.)/i.test(t.code||'')?fixUrl(t.code):'';
+ const mk=(a,l)=>`<button type="button" class="mv tk" ${a}>🎫 ${esc(l)}</button>`;
+ if(fs.length)return fs.map(f=>mk(`data-vf="${f.id}"${f.pdf?' data-pdf="1"':''}`,fs.length>1?t.name+' · '+f.name:t.name)).join('');
+ if(u)return `<a class="mv" target="_blank" rel="noopener" href="${esc(u)}">🎫 ${esc(t.name)}</a>`;
+ return mk('data-go="tix"',t.name)};
+const tkChips=x=>(x.tk||[]).map(id=>D.tix.find(t=>t.id===id)).filter(Boolean).map(tkChip).join('');
+const dayTix=k=>{const l=D.tix.filter(t=>t.date===k);return l.length?`<div class="card"><small class="sub">🎫 今天的票券</small><div class="fl2" style="margin-top:6px">${l.map(tkChip).join('')}</div></div>`:''};
 const LK='<div class="lb">相關網站（可新增多個，名稱自己取）</div><div id="lk"></div><button type="button" class="btn g" data-act="addlink" style="margin-top:8px">＋ 新增網站</button>';
 const readLinks=()=>[...$d.querySelectorAll('#lk .lkrow')].map(r=>({name:r.querySelector('.ln').value,url:r.querySelector('.lu').value}));
 function drawLinks(a){$('#lk').innerHTML=a.map((l,i)=>`<div class="lkrow"><input class="ln" placeholder="名稱，例如：官網、菜單、訂位" value="${esc(l.name)}"><input class="lu" type="url" placeholder="https://…" value="${esc(l.url)}"><div style="text-align:right;margin-top:4px"><button type="button" class="btn r" data-rl="${i}" style="padding:2px 10px">移除</button></div></div>`).join('')}
@@ -308,7 +341,7 @@ async function pull(){
   if(!EDIT){applyRemote(r,true);setMsg('👀 檢視模式 · 已更新 '+hhmm())}
   else if(r.updated>lu){applyRemote(r);setMsg('☁️ 已同步 '+hhmm())}
   else if(!r.updated||lu>r.updated)push();
-  else setMsg('☁️ 已同步 '+hhmm())}catch(e){setMsg('⚠️ 無法讀取雲端：'+why(e))}}
+  else setMsg('☁️ 已同步 '+hhmm());prefetch()}catch(e){setMsg('⚠️ 無法讀取雲端：'+why(e))}}
 async function testSync(){
  const u=$('#su').value.trim(),o=$('#st');if(!u){o.textContent='請先貼上網址';return}
  o.textContent='測試中…';
@@ -350,9 +383,9 @@ V.day=()=>{
  const st=D.stay.find(s=>s.in&&s.in<=k&&k<s.out);
  return `<button class="bk" data-go="home">‹ 返回</button><div class="dtabs">${tabs}</div><div class="dh"><b>DAY ${j}</b><h2>${fmt(k)}</h2></div>
  <input class="dt" data-dt="${k}" value="${esc(D.dayT[k])}" placeholder="幫這一天取個標題，例如：新千歲 ➜ 札幌 ✈️">
- ${dayWx(k)}${st?`<div class="card" data-open="stay:${D.stay.indexOf(st)}"><small class="sub">🛏 今晚住宿</small><h3>${esc(st.name)}</h3><p class="sub">${fmt(st.in)} — ${fmt(st.out)}</p><p class="sub">${esc(st.addr)}</p></div>`:''}
+ ${dayWx(k)}${dayTix(k)}${st?`<div class="card" data-open="stay:${D.stay.indexOf(st)}"><small class="sub">🛏 今晚住宿</small><h3>${esc(st.name)}</h3><p class="sub">${fmt(st.in)} — ${fmt(st.out)}</p><p class="sub">${esc(st.addr)}</p></div>`:''}
 
- <div class="tl">${its.map((o,n)=>{const x=o.x,nx=its[n+1];return `<div class="ti"><div class="t">${x.start||''}</div><div class="ic"><span>${ico(x.type)}</span></div><div><div class="pl" data-open="items:${o.i}">${esc(x.place||'未命名')}${+x.amt?`<span class="chip" style="margin-left:8px">${money(+x.amt)}</span>`:''}</div>${x.note?`<p class="nt">${esc(x.note)}</p>`:''}${x.move?`<p class="nt">🚃 ${esc(x.move)}</p>`:''}${linksOf(x).map(l=>fixUrl(l.url)?`<a class="mv" style="margin-right:6px" target="_blank" rel="noopener" href="${esc(fixUrl(l.url))}">🔗 ${esc(l.name||'相關網站')}</a>`:'').join('')||'<div style="height:14px"></div>'}</div></div>`}).join('')||'<div class="empty">這天還沒有行程，按下方按鈕開始排。</div>'}</div>
+ <div class="tl">${its.map((o,n)=>{const x=o.x,nx=its[n+1];return `<div class="ti"><div class="t">${x.start||''}</div><div class="ic"><span>${ico(x.type)}</span></div><div><div class="pl" data-open="items:${o.i}">${esc(x.place||'未命名')}${+x.amt?`<span class="chip" style="margin-left:8px">${money(+x.amt)}</span>`:''}</div>${x.note?`<p class="nt">${esc(x.note)}</p>`:''}${fchips(x)}${x.move?`<p class="nt">🚃 ${esc(x.move)}</p>`:''}${linksOf(x).map(l=>fixUrl(l.url)?`<a class="mv" style="margin-right:6px" target="_blank" rel="noopener" href="${esc(fixUrl(l.url))}">🔗 ${esc(l.name||'相關網站')}</a>`:'').join('')+tkChips(x)||'<div style="height:14px"></div>'}</div></div>`}).join('')||'<div class="empty">這天還沒有行程，按下方按鈕開始排。</div>'}</div>
  <button class="btn" data-add="items" data-date="${k}">＋ 新增行程</button>`;
 };
 V.check=()=>{const dn=D.check.filter(c=>c.done).length;
@@ -380,7 +413,7 @@ V.cost=()=>{
  ${un.length?card('未指定日期',un,'#8a96a8'):''}
  <button class="btn" data-add="cost">＋ 新增花費</button>`};
 const PLAT={Klook:'#ff6a1a',KKday:'#14b8a6',官網:'#6b7cff',其他:'#8a96a8'};
-V.tix=()=>lv('tix','票券',D.tix.map((t,i)=>li('tix',i,`<div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h3 style="margin:0">${esc(t.name)}</h3>${t.plat?`<span class="pf" style="background:${PLAT[t.plat]||PLAT.其他}">${esc(t.plat)}</span>`:''}</div><p class="sub">${t.date?fmt(t.date):''}${t.note?' · '+esc(t.note):''}</p>${/^https?:/.test(t.code||'')?`<p><a href="${esc(t.code)}" target="_blank" rel="noopener">開啟連結</a></p>`:t.code?`<p class="sub">${esc(t.code)}</p>`:''}${(t.files||[]).length?`<div class="fl2">${t.files.map(f=>f.pdf?`<button class="fchip" data-vf="${f.id}" data-pdf="1">📄 ${esc(f.name)}</button>`:`<img data-fid="${f.id}t" data-vf="${f.id}" alt="">`).join('')}</div>`:''}</div>`)),'新增票券');
+V.tix=()=>lv('tix','票券',D.tix.map((t,i)=>li('tix',i,`<div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h3 style="margin:0">${esc(t.name)}</h3>${t.plat?`<span class="pf" style="background:${PLAT[t.plat]||PLAT.其他}">${esc(t.plat)}</span>`:''}</div><p class="sub">${t.date?fmt(t.date):''}${t.note?' · '+esc(t.note):''}</p>${/^https?:/.test(t.code||'')?`<p><a href="${esc(t.code)}" target="_blank" rel="noopener">開啟連結</a></p>`:t.code?`<p class="sub">${esc(t.code)}</p>`:''}${(t.files||[]).length?`<div class="fl2">${t.files.map(f=>f.pdf?`<button class="fchip" data-vf="${f.id}" data-pdf="1">📄 ${esc(f.name)}${f.up?' ☁️':''}</button>`:`<img data-fid="${f.id}t" data-vf="${f.id}" alt="">`).join('')}</div>`:''}</div>`)),'新增票券');
 
 function render(){
  lgUp();if(!D)view='trips';$('.nav').style.display=view==='trips'?'none':'';$d.body.classList.toggle('nonav',view==='trips');
@@ -391,8 +424,8 @@ function openSheet(k,i,pre){
  const isT=k==='trip',o=isT?D:(i>=0?D[k][i]:{...pre});pc=null;
  const F=isT?[['title','旅行標題','text'],['dest','目的地','text','例如：北海道，日本'],['from','出發日','date'],['to','回程日','date']]:S[k];
  const f=F.map(([key,l,ty,x])=>Array.isArray(x)&&(key==='type'||key==='cat'||key==='plat'||key==='ccat')?CH(key,l,x,o):`<label>${l}${Array.isArray(x)?`<select data-f="${key}">${x.map(v=>`<option ${v==o[key]?'selected':''}>${v}</option>`).join('')}</select>`:`<input data-f="${key}" type="${ty}" value="${esc(o[key])}" ${typeof x==='string'?`placeholder="${esc(x)}"`:''} ${ty==='number'?'inputmode="decimal"':''}>`}</label>`).join('');
- $('#sh').innerHTML=`<div class="ov" data-x><div class="sheet"><h3>${T[k]}</h3>${f}${isT?'<label>封面照片<input type="file" accept="image/*" id="cv"></label>':''}${k==='tix'?ATT:''}${k==='items'?LK:''}<div class="bt"><button class="btn" data-act="save">儲存</button><button class="btn g" data-x>取消</button>${!isT&&i>=0?'<button class="btn r" data-act="del">刪除</button>':''}</div></div></div>`;
- cur={k,i,o};if(k==='tix')initAtt(o);if(k==='items'){const a=linksOf(o).map(l=>({name:l.name,url:l.url}));drawLinks(a.length?a:[{name:'',url:''}])}
+ $('#sh').innerHTML=`<div class="ov" data-x><div class="sheet"><h3>${T[k]}</h3>${f}${isT?'<label>封面照片<input type="file" accept="image/*" id="cv"></label>':''}${k==='items'?LK:''}${k==='items'?TKS(o):''}${k==='tix'||k==='items'?ATT:''}<div class="bt"><button class="btn" data-act="save">儲存</button><button class="btn g" data-x>取消</button>${!isT&&i>=0?'<button class="btn r" data-act="del">刪除</button>':''}</div></div></div>`;
+ cur={k,i,o};if(k==='tix'||k==='items')initAtt(o);if(k==='items'){const a=linksOf(o).map(l=>({name:l.name,url:l.url}));drawLinks(a.length?a:[{name:'',url:''}])}
  const cv=$('#cv');if(cv)cv.onchange=e=>{const fl=e.target.files[0];if(!fl)return;const im=new Image();im.onload=()=>{const c=$d.createElement('canvas'),r=Math.min(1,900/im.width);c.width=im.width*r;c.height=im.height*r;c.getContext('2d').drawImage(im,0,0,c.width,c.height);pc=c.toDataURL('image/jpeg',.8)};im.src=URL.createObjectURL(fl)};
 }
 const closeSheet=()=>{$('#sh').innerHTML=''};
@@ -411,7 +444,7 @@ function doPrint(){
 
 $d.addEventListener('click',e=>{
  if(e.target.closest('a'))return;
- const t=e.target.closest('[data-go],[data-day],[data-open],[data-add],[data-tg],[data-edit],[data-pl],[data-act],[data-x],[data-pick],[data-trip],[data-tt],[data-th],[data-md],[data-vf],[data-rf],[data-rl]');if(!t)return;
+ const t=e.target.closest('[data-go],[data-day],[data-open],[data-add],[data-tg],[data-edit],[data-pl],[data-act],[data-x],[data-pick],[data-trip],[data-tt],[data-th],[data-md],[data-vf],[data-rf],[data-rl],[data-tk]');if(!t)return;
  const d=t.dataset;
  if(d.x!==undefined){if(e.target===t)closeSheet();return}
  if(!EDIT){if(d.open||d.tg||d.rf)return;if(d.add||d.edit!==undefined||['newtrip','dup','deltrip','import'].includes(d.act)){openLogin();return}}
@@ -423,18 +456,19 @@ $d.addEventListener('click',e=>{
  else if(d.tg){const[k,i]=d.tg.split(':');D[k][i].done=!D[k][i].done;save();render()}
  else if(d.pl){mapQ=d.pl;render()}
  else if(d.vf)viewFile(d.vf,d.pdf);
- else if(d.rf){const o=cur.o;o.files=(o.files||[]).filter(x=>x.id!==d.rf);fdel(d.rf);fdel(d.rf+'t');if(cur.i>=0)save();drawAtt(o)}
+ else if(d.rf){const o=cur.o,fm=(o.files||[]).find(x=>x.id===d.rf);o.files=(o.files||[]).filter(x=>x.id!==d.rf);if(fm)rmFile(fm);if(cur.i>=0)save();drawAtt(o)}
  else if(d.trip)openTrip(d.trip);
  else if(d.tt){const[a,b,c]=d.tt.split('|');openTrip(a,b,c)}
  else if(d.act==='leave'){D=null;view='trips';render();scrollTo(0,0)}
  else if(d.act==='newtrip')newTrip();
  else if(d.act==='dup')dupTrip();
- else if(d.act==='deltrip'){if(confirm('確定要刪除「'+(D.title||'這趟旅行')+'」嗎？此動作無法復原。')){D.tix.forEach(t=>(t.files||[]).forEach(f=>{fdel(f.id);fdel(f.id+'t')}));DB.trips=DB.trips.filter(x=>x!==D);D=null;save();view='trips';render();scrollTo(0,0)}}
+ else if(d.act==='deltrip'){if(confirm('確定要刪除「'+(D.title||'這趟旅行')+'」嗎？此動作無法復原。')){[...D.tix,...D.items].forEach(t=>(t.files||[]).forEach(rmFile));DB.trips=DB.trips.filter(x=>x!==D);D=null;save();view='trips';render();scrollTo(0,0)}}
  else if(d.act==='look')openLook();
  else if(d.th){PREF.th=d.th;savePref();applyTheme();openLook()}
  else if(d.md){PREF.mode=d.md;savePref();applyTheme();openLook()}
  else if(d.pick){const[f,v]=d.pick.split(':');$(`#sh [data-f="${f}"]`).value=v;t.parentNode.querySelectorAll('.tc').forEach(b=>b.classList.toggle('on',b===t))}
  else if(d.act==='settings')openSettings();
+ else if(d.tk){t.classList.toggle('on')}
  else if(d.act==='addlink'){const a=readLinks();a.push({name:'',url:''});drawLinks(a)}
  else if(d.rl!==undefined){const a=readLinks();a.splice(+d.rl,1);drawLinks(a.length?a:[{name:'',url:''}])}
  else if(d.act==='login')openLogin();
@@ -449,8 +483,8 @@ $d.addEventListener('click',e=>{
  else if(d.act==='print')doPrint();
  else if(d.act==='import')$('#file').click();
  else if(d.act==='export'){const a=$d.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(DB)],{type:'application/json'}));a.download='旅行手帳備份.json';a.click()}
- else if(d.act==='save'){const{k,i,o}=cur;$d.querySelectorAll('#sh [data-f]').forEach(el=>o[el.dataset.f]=el.value);if(k==='items'){o.links=readLinks().filter(l=>l.url.trim()).map(l=>({name:l.name.trim()||'相關網站',url:l.url.trim()}));delete o.url}if(k==='trip'){if(pc)D.cover=pc;loadWeather()}else if(i<0){if(k==='check')o.done=false;D[k].push(o)}save();closeSheet();render()}
- else if(d.act==='del'){if(confirm('確定要刪除嗎？')){if(cur.k==='tix')(D.tix[cur.i].files||[]).forEach(f=>{fdel(f.id);fdel(f.id+'t')});D[cur.k].splice(cur.i,1);save();closeSheet();render()}}
+ else if(d.act==='save'){const{k,i,o}=cur;$d.querySelectorAll('#sh [data-f]').forEach(el=>o[el.dataset.f]=el.value);if(k==='items'){o.links=readLinks().filter(l=>l.url.trim()).map(l=>({name:l.name.trim()||'相關網站',url:l.url.trim()}));delete o.url;o.tk=[...$d.querySelectorAll('#tks .tc.on')].map(b=>b.dataset.tk)}if(k==='trip'){if(pc)D.cover=pc;loadWeather()}else if(i<0){if(k==='check')o.done=false;if(k==='tix')o.id=uid();D[k].push(o)}save();closeSheet();render()}
+ else if(d.act==='del'){if(confirm('確定要刪除嗎？')){if(cur.k==='tix'||cur.k==='items')(D[cur.k][cur.i].files||[]).forEach(rmFile);D[cur.k].splice(cur.i,1);save();closeSheet();render()}}
 });
 $d.addEventListener('change',e=>{const t=e.target;if(!EDIT)return;if(t.dataset.dt){D.dayT[t.dataset.dt]=t.value;save()}});
 $d.addEventListener('keydown',e=>{
@@ -459,12 +493,12 @@ $d.addEventListener('keydown',e=>{
  if(e.key==='Enter'&&e.target.id==='pw')doLogin();
  if(e.key==='Escape')closeSheet();
 });
-$('#file').onchange=e=>{const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);if(Array.isArray(j.trips)){if(!confirm('匯入備份會取代目前所有旅行，確定嗎？'))return;DB=norm(j)}else DB.trips.push(Object.assign(BLANK(),{id:uid()},j));D=null;save();render()}catch(x){alert('這個檔案無法讀取，請選擇先前備份的 JSON 檔。')}};if(e.target.files[0])r.readAsText(e.target.files[0])};
+$('#file').onchange=e=>{const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);if(Array.isArray(j.trips)){if(!confirm('匯入備份會取代目前所有旅行，確定嗎？'))return;DB=norm(j)}else DB.trips.push(fixT(Object.assign(BLANK(),{id:uid()},j)));D=null;save();render()}catch(x){alert('這個檔案無法讀取，請選擇先前備份的 JSON 檔。')}};if(e.target.files[0])r.readAsText(e.target.files[0])};
 
 for(let i=0;i<34;i++){const s=$d.createElement('i');s.textContent='❄';s.style.cssText=`left:${Math.random()*100}%;font-size:${10+Math.random()*18}px;opacity:${.45+Math.random()*.5};animation-duration:${9+Math.random()*12}s;animation-delay:-${Math.random()*20}s`;$('#snow').appendChild(s)}
 setMode();applyTheme();render();
 loadWeather();
-if(SYNC)pull();
+if(SYNC){pull();setTimeout(()=>{if(EDIT)retryUploads()},3000)}
 $d.addEventListener('visibilitychange',()=>{if(!$d.hidden){applyTheme();pull()}});
 setInterval(applyTheme,300000);
 </script>
