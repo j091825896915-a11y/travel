@@ -84,11 +84,13 @@ body.nonav .deco{bottom:0}
 img.miss{opacity:.35}
 .fchip{border:0;background:var(--soft);border-radius:12px;padding:10px 14px;font-size:14px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lg{position:fixed;top:max(10px,env(safe-area-inset-top));right:12px;z-index:11;border:0;background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:13px;box-shadow:var(--sh);backdrop-filter:blur(6px)}
-body.ro [data-add],body.ro [data-act="newtrip"],body.ro [data-act="dup"],body.ro [data-act="deltrip"],body.ro [data-act="import"],body.ro [data-act="sync"],body.ro [data-edit],body.ro #qa{display:none!important}
+body.ro [data-add],body.ro [data-act="newtrip"],body.ro [data-act="dup"],body.ro [data-act="deltrip"],body.ro [data-act="import"],body.ro [data-act="sync"],body.ro [data-edit],body.ro #qa,body.ro .ckadd,body.ro [data-act="addcat"],body.ro [data-delcat]{display:none!important}
 body.ro [data-dt]{pointer-events:none;border-color:transparent;background:transparent}
 body.ro [data-dt]:placeholder-shown{display:none}
 body.ro .li,body.ro .pl,body.ro .cr,body.ro .ic span,body.ro .ck{cursor:default}
 [data-dt]{font-weight:700}
+.ckh{display:flex;justify-content:space-between;align-items:center;margin:20px 4px 2px;font-size:16px}.ckh span{font-size:13px}
+.qcs{border:1px solid var(--line);border-radius:14px;padding:0 10px;background:var(--c2);font:inherit;font-size:16px;color:var(--ink);max-width:40%}
 button.mv{border:0;font-family:inherit;cursor:pointer}.fl2 .mv{margin:0}.mv.tk{font-weight:700}
 .lkrow{border:1px solid var(--line);border-radius:14px;padding:6px 10px 8px;margin-top:8px}
 .nt{overflow-wrap:anywhere}
@@ -167,7 +169,7 @@ const CAT_OF={航班:'機票',交通:'交通',住宿:'住宿',餐廳:'餐飲',�
 const SKI=/滑雪|雪票|雪具|雪衣|雪場|\bski(ing)?\b/i;
 const catOf=x=>{if(x.ccat&&x.ccat!=='自動')return x.ccat;const c=CAT_OF[x.type]||'其他';return c==='機票'||c==='住宿'||c==='滑雪'?c:(SKI.test((x.place||'')+(x.note||''))?'滑雪':c)};
 const allCosts=()=>[...D.items.map((x,i)=>({k:'items',i,item:x.place||'行程',cat:catOf(x),amt:+x.amt||0,date:x.date,t:x.start})).filter(c=>c.amt>0),...D.stay.map((x,i)=>({k:'stay',i,item:x.name||'住宿',cat:'住宿',amt:+x.price||0,date:x.in})).filter(c=>c.amt>0),...D.cost.map((x,i)=>({k:'cost',i,item:x.item,cat:x.cat,amt:+x.amt||0,date:x.date}))].sort((a,b)=>(a.date||'9').localeCompare(b.date||'9')||(a.t||'99').localeCompare(b.t||'99'));
-function CH(key,l,x,o){const c=o[key]||(key==='type'?'景點':key==='cat'?'其他':x[0]);
+function CH(key,l,x,o){const c=o[key]||(key==='type'?'景點':key==='cat'?'其他':key==='ck'?ckCat(o):x[0]);
  return `<div class="lb">${l}</div><input type="hidden" data-f="${key}" value="${esc(c)}"><div class="tg">${x.map(v=>`<button type="button" class="tc${v===c?' on':''}" data-pick="${key}:${v}">${key==='type'?ico(v):''}${v}</button>`).join('')}</div>`}
 const CATS=['機票','交通','住宿','餐飲','門票','滑雪','購物','其他'];
 const S={
@@ -180,7 +182,7 @@ const S={
 };
 const T={items:'行程',stay:'住宿',food:'餐廳預約',check:'提醒事項',cost:'花費',tix:'票券',trip:'編輯旅行'};
 const DEF=['護照／證件','機票或車票','住宿訂房確認','行動電源','網路／eSIM','旅遊保險','換匯／信用卡'];
-const BLANK=()=>({title:'',dest:'',from:'',to:'',cover:'',dayT:{},items:[],stay:[],food:[],cost:[],tix:[],check:DEF.map(text=>({text,done:false}))});
+const BLANK=()=>({title:'',dest:'',from:'',to:'',cover:'',dayT:{},ckCats:['證件','衣物','電子用品','其他'],items:[],stay:[],food:[],cost:[],tix:[],check:DEF.map(text=>({text,done:false}))});
 let D=null,DB,SYNC=(()=>{const v=localStorage.getItem('trip_sync');return v==='off'?'':(v||SYNC_DEFAULT)})(),PW=localStorage.getItem('trip_pw')||'',EDIT=true,syncMsg='',pt=0;
 const uid=()=>Math.random().toString(36).slice(2,10);
 const has=j=>j&&(j.title||j.dest||(j.items||[]).length||(j.stay||[]).length||(j.food||[]).length);
@@ -301,7 +303,7 @@ function openLook(){
 function openTrip(id,v,k){const t=DB.trips.find(x=>x.id===id);if(!t)return;D=t;if(k)dayKey=k;view=v||'home';Wq='';W=null;loadWeather();render();scrollTo(0,0)}
 function newTrip(){const t=Object.assign(BLANK(),{id:uid(),title:'新的旅行'});DB.trips.push(t);D=t;save();view='home';Wq='';W=null;render();scrollTo(0,0);openSheet('trip')}
 function dupTrip(){if(!confirm('會複製標題、目的地、封面和出發前確認清單（全部重置為未完成），行程、住宿與花費不會複製。繼續嗎？'))return;
- const t=Object.assign(BLANK(),{id:uid(),title:(D.title||'旅行')+'（複製）',dest:D.dest,cover:D.cover,check:D.check.map(c=>({text:c.text,done:false}))});
+ const t=Object.assign(BLANK(),{id:uid(),title:(D.title||'旅行')+'（複製）',dest:D.dest,cover:D.cover,ckCats:[...D.ckCats],check:D.check.map(c=>({text:c.text,done:false,ck:ckCat(c)}))});
  DB.trips.push(t);D=t;save();view='home';Wq='';W=null;loadWeather();render();scrollTo(0,0)}
 const tripStatus=t=>{const n=t.from?Math.ceil((pd(t.from)-new Date())/864e5):0;return !t.from||!t.to?'規劃中':n>0?`還有 ${n} 天`:ymd(new Date())<=t.to?'旅行中':'已結束'};
 V.trips=()=>{
@@ -388,9 +390,23 @@ V.day=()=>{
  <div class="tl">${its.map((o,n)=>{const x=o.x,nx=its[n+1];return `<div class="ti"><div class="t">${x.start||''}</div><div class="ic"><span>${ico(x.type)}</span></div><div><div class="pl" data-open="items:${o.i}">${esc(x.place||'未命名')}${+x.amt?`<span class="chip" style="margin-left:8px">${money(+x.amt)}</span>`:''}</div>${x.note?`<p class="nt">${esc(x.note)}</p>`:''}${fchips(x)}${x.move?`<p class="nt">🚃 ${esc(x.move)}</p>`:''}${linksOf(x).map(l=>fixUrl(l.url)?`<a class="mv" style="margin-right:6px" target="_blank" rel="noopener" href="${esc(fixUrl(l.url))}">🔗 ${esc(l.name||'相關網站')}</a>`:'').join('')+tkChips(x)||'<div style="height:14px"></div>'}</div></div>`}).join('')||'<div class="empty">這天還沒有行程，按下方按鈕開始排。</div>'}</div>
  <button class="btn" data-add="items" data-date="${k}">＋ 新增行程</button>`;
 };
-V.check=()=>{const dn=D.check.filter(c=>c.done).length;
- return `${back()}<h2 class="pt">出發前確認</h2>${prog(`已完成 ${dn} / ${D.check.length}`,D.check.length?dn/D.check.length*100:0)}<input class="dt" id="qa" placeholder="新增提醒，按 Enter 加入">`+
- D.check.map((c,i)=>`<div class="card li ${c.done?'dn':''}"><span class="ck" data-tg="check:${i}">${c.done?'✓':''}</span><span class="fl" data-open="check:${i}">${esc(c.text)}</span></div>`).join('')};
+const CKE={證件:'🪪',衣物:'👕',電子用品:'🔌',其他:'🧳'};
+const ckGuess=t=>/護照|證件|簽證|Visit Japan|VJW|保險|旅平險|旅遊險|機票|車票|訂房|訂單|駕照|身分證/i.test(t)?'證件':/衣|外套|襪|褲|手套|帽|圍巾|鞋|雨具|雨傘|泳/.test(t)?'衣物':/eSIM|SIM卡|網路卡|行動網路|行動電源|充電|轉接|相機|電池|插頭|手機|耳機|WiFi|Wi-Fi|VPN/i.test(t)?'電子用品':'其他';
+const ckCat=c=>{const k=c.ck||ckGuess(c.text||'');return D.ckCats.includes(k)?k:(D.ckCats.includes('其他')?'其他':(D.ckCats[0]||'其他'))};
+const ckGroups=()=>{const cats=[...D.ckCats];D.check.forEach(c=>{const k=ckCat(c);if(!cats.includes(k))cats.push(k)});
+ return cats.map(k=>{const l=D.check.map((c,i)=>({c,i})).filter(o=>ckCat(o.c)===k);return [k,[...l.filter(o=>!o.c.done),...l.filter(o=>o.c.done)]]})};
+let ckSel='';
+V.check=()=>{
+ const dn=D.check.filter(c=>c.done).length,g=ckGroups(),names=g.map(x=>x[0]),sel=names.includes(ckSel)?ckSel:(names.includes('其他')?'其他':names[0]);
+ const sec=([k,l])=>`<div class="ckh"><b>${CKE[k]||'📌'} ${esc(k)}</b><span>${l.length?`${l.filter(o=>o.c.done).length} / ${l.length}`:`<button class="bk" style="padding:0" data-delcat="${esc(k)}">刪除分類</button>`}</span></div>`+
+  (l.map(o=>`<div class="card li ${o.c.done?'dn':''}"><span class="ck" data-tg="check:${o.i}">${o.c.done?'✓':''}</span><span class="fl" data-open="check:${o.i}">${esc(o.c.text)}</span></div>`).join('')||'<div class="empty" style="padding:6px">（還沒有項目）</div>');
+ return `${back()}<h2 class="pt">出發前確認</h2>${prog(`已完成 ${dn} / ${D.check.length}`,D.check.length?dn/D.check.length*100:0)}
+ <div class="mapbar ckadd"><input class="dt" id="qa" placeholder="新增提醒，按 Enter 加入"><select class="qcs" id="qc">${names.map(k=>`<option${k===sel?' selected':''}>${esc(k)}</option>`).join('')}</select></div>
+ ${g.map(sec).join('')}
+ <button class="btn g" data-act="addcat" style="margin-top:14px">＋ 新增分類</button>`};
+function openCat(){
+ $('#sh').innerHTML=`<div class="ov" data-x><div class="sheet"><h3>新增分類</h3><label>分類名稱<input id="cn" placeholder="例如：藥品、盥洗用品、滑雪裝備"></label><div class="bt"><button class="btn" data-act="savecat">新增</button><button class="btn g" data-x>取消</button></div></div></div>`;
+ setTimeout(()=>{const e=$('#cn');if(e)e.focus()},50)}
 V.stay=()=>lv('stay','住宿',D.stay.map((s,i)=>{const nt=s.in&&s.out?Math.round((pd(s.out)-pd(s.in))/864e5):0;
  return li('stay',i,`<div><h3>${esc(s.name)}</h3><p class="sub">${s.in?fmt(s.in):''} — ${s.out?fmt(s.out):''}${nt>0?` · ${nt}晚`:''}</p>${s.addr?`<p class="sub"><a href="https://www.google.com/maps/search/?api=1&query=${enc(s.addr)}" target="_blank" rel="noopener">${esc(s.addr)}</a></p>`:''}<p class="sub">${s.price?money(s.price):''} ${s.conf?'· 編號 '+esc(s.conf):''} ${s.link?`· <a href="${esc(s.link)}" target="_blank" rel="noopener">訂房連結</a>`:''}</p></div>`)}),'新增住宿');
 V.food=()=>lv('food','餐廳預約',D.food.map((f,i)=>({f,i})).sort((a,b)=>(a.f.date||'9').localeCompare(b.f.date||'9')||(a.f.time||'').localeCompare(b.f.time||'')).map(({f,i})=>
@@ -422,8 +438,8 @@ function go(v,k){view=v;if(k)dayKey=k;render();scrollTo(0,0)}
 
 function openSheet(k,i,pre){
  const isT=k==='trip',o=isT?D:(i>=0?D[k][i]:{...pre});pc=null;
- const F=isT?[['title','旅行標題','text'],['dest','目的地','text','例如：北海道，日本'],['from','出發日','date'],['to','回程日','date']]:S[k];
- const f=F.map(([key,l,ty,x])=>Array.isArray(x)&&(key==='type'||key==='cat'||key==='plat'||key==='ccat')?CH(key,l,x,o):`<label>${l}${Array.isArray(x)?`<select data-f="${key}">${x.map(v=>`<option ${v==o[key]?'selected':''}>${v}</option>`).join('')}</select>`:`<input data-f="${key}" type="${ty}" value="${esc(o[key])}" ${typeof x==='string'?`placeholder="${esc(x)}"`:''} ${ty==='number'?'inputmode="decimal"':''}>`}</label>`).join('');
+ const F=isT?[['title','旅行標題','text'],['dest','目的地','text','例如：北海道，日本'],['from','出發日','date'],['to','回程日','date']]:k==='check'?[['text','事項','text'],['ck','分類','select',ckGroups().map(g=>g[0])]]:S[k];
+ const f=F.map(([key,l,ty,x])=>Array.isArray(x)&&(key==='type'||key==='cat'||key==='plat'||key==='ccat'||key==='ck')?CH(key,l,x,o):`<label>${l}${Array.isArray(x)?`<select data-f="${key}">${x.map(v=>`<option ${v==o[key]?'selected':''}>${v}</option>`).join('')}</select>`:`<input data-f="${key}" type="${ty}" value="${esc(o[key])}" ${typeof x==='string'?`placeholder="${esc(x)}"`:''} ${ty==='number'?'inputmode="decimal"':''}>`}</label>`).join('');
  $('#sh').innerHTML=`<div class="ov" data-x><div class="sheet"><h3>${T[k]}</h3>${f}${isT?'<label>封面照片<input type="file" accept="image/*" id="cv"></label>':''}${k==='items'?LK:''}${k==='items'?TKS(o):''}${k==='tix'||k==='items'?ATT:''}<div class="bt"><button class="btn" data-act="save">儲存</button><button class="btn g" data-x>取消</button>${!isT&&i>=0?'<button class="btn r" data-act="del">刪除</button>':''}</div></div></div>`;
  cur={k,i,o};if(k==='tix'||k==='items')initAtt(o);if(k==='items'){const a=linksOf(o).map(l=>({name:l.name,url:l.url}));drawLinks(a.length?a:[{name:'',url:''}])}
  const cv=$('#cv');if(cv)cv.onchange=e=>{const fl=e.target.files[0];if(!fl)return;const im=new Image();im.onload=()=>{const c=$d.createElement('canvas'),r=Math.min(1,900/im.width);c.width=im.width*r;c.height=im.height*r;c.getContext('2d').drawImage(im,0,0,c.width,c.height);pc=c.toDataURL('image/jpeg',.8)};im.src=URL.createObjectURL(fl)};
@@ -436,7 +452,7 @@ function doPrint(){
  days().forEach((k,j)=>{h+=`<h2>DAY ${j+1}　${fmt(k)}　${esc(D.dayT[k]||'')}</h2>`+L(D.items.filter(x=>x.date===k).sort(byT),x=>`<li>${x.start||''}　${esc(x.place)}　${esc(x.move)}　${esc(x.note)}${+x.amt?'　'+money(+x.amt):''}${linksOf(x).map(l=>'　'+esc(l.name||'相關網站')+' '+esc(fixUrl(l.url))).join('')}</li>`)});
  h+='<h2>住宿</h2>'+L(D.stay,s=>`<li>${esc(s.name)}　${s.in||''} ～ ${s.out||''}　${esc(s.addr)}　${esc(s.conf)}</li>`);
  h+='<h2>餐廳預約</h2>'+L(D.food,f=>`<li>${esc(f.name)}　${f.date||''} ${f.time||''}　${esc(f.ppl)}位　${esc(f.st)}　${esc(f.tel)}</li>`);
- h+='<h2>出發前確認</h2>'+L(D.check,c=>`<li>${c.done?'☑':'☐'} ${esc(c.text)}</li>`);
+ h+='<h2>出發前確認</h2>'+ckGroups().filter(([k,l])=>l.length).map(([k,l])=>`<p><b>${esc(k)}</b></p><ul>${l.map(o=>`<li>${o.c.done?'☑':'☐'} ${esc(o.c.text)}</li>`).join('')}</ul>`).join('');
  h+='<h2>花費</h2>'+L(allCosts(),c=>`<li>${esc(c.item)}　${esc(c.cat)}　${money(c.amt)}</li>`)+`<p><b>合計（含住宿）：${money(allCosts().reduce((a,c)=>a+c.amt,0))}</b></p>`;
  h+='<h2>票券</h2>'+L(D.tix,t=>`<li>${esc(t.name)}　${t.date||''}　${esc(t.code)}　${esc(t.note)}</li>`);
  $('#pr').innerHTML=h;setTimeout(()=>print(),60);
@@ -444,10 +460,10 @@ function doPrint(){
 
 $d.addEventListener('click',e=>{
  if(e.target.closest('a'))return;
- const t=e.target.closest('[data-go],[data-day],[data-open],[data-add],[data-tg],[data-edit],[data-pl],[data-act],[data-x],[data-pick],[data-trip],[data-tt],[data-th],[data-md],[data-vf],[data-rf],[data-rl],[data-tk]');if(!t)return;
+ const t=e.target.closest('[data-go],[data-day],[data-open],[data-add],[data-tg],[data-edit],[data-pl],[data-act],[data-x],[data-pick],[data-trip],[data-tt],[data-th],[data-md],[data-vf],[data-rf],[data-rl],[data-tk],[data-delcat]');if(!t)return;
  const d=t.dataset;
  if(d.x!==undefined){if(e.target===t)closeSheet();return}
- if(!EDIT){if(d.open||d.tg||d.rf)return;if(d.add||d.edit!==undefined||['newtrip','dup','deltrip','import'].includes(d.act)){openLogin();return}}
+ if(!EDIT){if(d.open||d.tg||d.rf)return;if(d.add||d.delcat||d.edit!==undefined||['newtrip','dup','deltrip','import','addcat'].includes(d.act)){openLogin();return}}
  if(d.go)go(d.go);
  else if(d.day)go('day',d.day);
  else if(d.edit!==undefined)openSheet('trip');
@@ -469,6 +485,9 @@ $d.addEventListener('click',e=>{
  else if(d.pick){const[f,v]=d.pick.split(':');$(`#sh [data-f="${f}"]`).value=v;t.parentNode.querySelectorAll('.tc').forEach(b=>b.classList.toggle('on',b===t))}
  else if(d.act==='settings')openSettings();
  else if(d.tk){t.classList.toggle('on')}
+ else if(d.act==='addcat')openCat();
+ else if(d.act==='savecat'){const n=($('#cn').value||'').trim();if(n&&!D.ckCats.includes(n)){D.ckCats.push(n);ckSel=n;save()}closeSheet();render()}
+ else if(d.delcat){if(confirm('刪除分類「'+d.delcat+'」？')){D.ckCats=D.ckCats.filter(k=>k!==d.delcat);save();render()}}
  else if(d.act==='addlink'){const a=readLinks();a.push({name:'',url:''});drawLinks(a)}
  else if(d.rl!==undefined){const a=readLinks();a.splice(+d.rl,1);drawLinks(a.length?a:[{name:'',url:''}])}
  else if(d.act==='login')openLogin();
@@ -488,7 +507,7 @@ $d.addEventListener('click',e=>{
 });
 $d.addEventListener('change',e=>{const t=e.target;if(!EDIT)return;if(t.dataset.dt){D.dayT[t.dataset.dt]=t.value;save()}});
 $d.addEventListener('keydown',e=>{
- if(e.key==='Enter'&&e.target.id==='qa'&&e.target.value.trim()){D.check.push({text:e.target.value.trim(),done:false});save();render();$('#qa').focus()}
+ if(e.key==='Enter'&&e.target.id==='qa'&&e.target.value.trim()){const cv=$('#qc')?$('#qc').value:'';D.check.push({text:e.target.value.trim(),done:false,ck:cv||undefined});ckSel=cv;save();render();$('#qa').focus()}
  if(e.key==='Enter'&&e.target.id==='mq'){mapQ=e.target.value.trim();render()}
  if(e.key==='Enter'&&e.target.id==='pw')doLogin();
  if(e.key==='Escape')closeSheet();
